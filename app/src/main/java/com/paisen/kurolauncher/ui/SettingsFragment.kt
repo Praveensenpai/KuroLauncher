@@ -29,6 +29,8 @@ import com.paisen.kurolauncher.data.Constants
 import com.paisen.kurolauncher.data.Prefs
 import com.paisen.kurolauncher.databinding.DialogTextSizeBinding
 import com.paisen.kurolauncher.databinding.FragmentSettingsBinding
+import com.paisen.kurolauncher.helper.UpdateCheckResult
+import com.paisen.kurolauncher.helper.UpdateChecker
 import com.paisen.kurolauncher.helper.appUsagePermissionGranted
 import com.paisen.kurolauncher.helper.createDialog
 import com.paisen.kurolauncher.helper.getColorFromAttr
@@ -105,6 +107,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateStatusBar()
         populateDateTime()
         populateSwipeApps()
+        binding.currentVersion.text = UpdateChecker.formatVersion(BuildConfig.VERSION_NAME)
         initClickListeners()
         initObservers()
     }
@@ -132,6 +135,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
+            R.id.checkUpdates -> checkForUpdates()
         }
     }
 
@@ -173,6 +177,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.textCase.setOnClickListener(this)
         binding.textTone.setOnClickListener(this)
         binding.hapticFeedback.setOnClickListener(this)
+        binding.checkUpdates.setOnClickListener(this)
 
         binding.galleryWallpaper?.setOnLongClickListener(this)
         binding.galleryWallpaperLabel?.setOnLongClickListener(this)
@@ -698,6 +703,37 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         )
     }
 
+
+    private fun checkForUpdates() {
+        val ctx = context ?: return
+        binding.checkUpdates.isEnabled = false
+        ctx.showToast(getString(R.string.checking_for_updates))
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = UpdateChecker.checkLatestRelease(BuildConfig.VERSION_NAME)
+            if (!isAdded || _binding == null) return@launch
+            binding.checkUpdates.isEnabled = true
+            when (result) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    val current = UpdateChecker.formatVersion(BuildConfig.VERSION_NAME)
+                    val message = getString(R.string.update_available_message, result.latestVersion, current)
+                    dialog?.dismiss()
+                    dialog = requireContext().createDialog(
+                        title = R.string.update_available_title,
+                        action = R.string.open_release,
+                        messageText = message,
+                        neutral = R.string.cancel,
+                        onAction = { requireContext().openUrl(result.releaseUrl) }
+                    ).also { it.showRespectingStatusBar() }
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    requireContext().showToast(getString(R.string.up_to_date, result.currentVersion))
+                }
+                UpdateCheckResult.Error -> {
+                    requireContext().showToast(getString(R.string.update_check_failed))
+                }
+            }
+        }
+    }
 
     override fun onDestroyView() {
         // Dismissing the text size dialog applies any pending scale via its dismiss listener

@@ -143,4 +143,28 @@ class JapaneseSearchHelperTest {
         val weatherScore = JapaneseSearchHelper.getJapaneseMatchScore("天気", weatherTerms, "weather")
         assertNotNull("Score should not be null for 'weather'", weatherScore)
     }
+
+    @Test
+    fun testKanaQueryMatchesEnglishApps() {
+        val amazonTerms = JapaneseSearchHelper.generateSearchTerms("Amazon", "com.amazon.mShop.android.shopping")
+        val kataAmazon = JapaneseSearchHelper.getJapaneseMatchScore("Amazon", amazonTerms, "アマゾン")
+        assertNotNull("Katakana 'アマゾン' should match 'Amazon'", kataAmazon)
+        assertEquals(5, kataAmazon)
+
+        val hiraAmazon = JapaneseSearchHelper.getJapaneseMatchScore("Amazon", amazonTerms, "あまぞん")
+        assertNotNull("Hiragana 'あまぞん' should match 'Amazon'", hiraAmazon)
+        assertEquals(5, hiraAmazon)
+
+        val prefixAmazon = JapaneseSearchHelper.getJapaneseMatchScore("Amazon Shopping", amazonTerms, "あま")
+        assertNotNull("Partial Hiragana 'あま' should match 'Amazon Shopping'", prefixAmazon)
+        assertTrue(prefixAmazon!! <= 15)
+
+        val settingsTerms = JapaneseSearchHelper.generateSearchTerms("Settings", "com.android.settings")
+        val setteiScore = JapaneseSearchHelper.getJapaneseMatchScore("Settings", settingsTerms, "せってい")
+        assertNotNull("Reverse bilingual 'せってい' should match 'Settings'", setteiScore)
+
+        val cameraTerms = JapaneseSearchHelper.generateSearchTerms("Camera", "com.android.camera")
+        val kameraScore = JapaneseSearchHelper.getJapaneseMatchScore("Camera", cameraTerms, "カメラ")
+        assertNotNull("Reverse bilingual 'カメラ' should match 'Camera'", kameraScore)
+    }
 }

@@ -195,6 +195,17 @@ Android OS (Home Intent / Window Insets)
   ```
 - **Consumers**: `JapaneseSearchHelper`.
 
+### `app/src/main/java/com/paisen/kurolauncher/helper/UpdateChecker.kt` (Role: infra, Lines: ~83)
+- **Responsibility**: Checks GitHub Releases API for newer semantic versions and returns `UpdateAvailable`, `UpToDate`, or `Error`.
+- **Public Functions & Signatures**:
+  ```kotlin
+  suspend fun checkLatestRelease(currentVersion: String): UpdateCheckResult
+  fun isNewerVersion(latest: String, current: String): Boolean
+  fun formatVersion(version: String): String
+  ```
+- **Consumers**: `SettingsFragment`.
+- **Side Effects / I/O**: Performs HTTPS GET to `Constants.URL_KURO_GITHUB_LATEST_RELEASE_API`.
+
 ### `app/src/main/java/com/paisen/kurolauncher/listener/OnSwipeTouchListener.kt` (Role: infra, Lines: ~112)
 - **Responsibility**: Detects directional fling/swipe gestures (up, down, left, right) and double taps on home screen root view.
 - **Types & Enums**:
@@ -226,6 +237,10 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew lintVitalRelease
 ```
 
 ## 6. Recent Iteration Changes
+- **2026-12-11 (v0.5.0)**:
+  - Fixed single-match auto-launch during Japanese Kana IME composition in `AppDrawerFragment`.
+  - Added bidirectional Kana-to-Romaji query matching and reverse bilingual aliases in `JapaneseSearchHelper` (e.g. `アマゾン` / `あまぞん` → `Amazon`, `せってい` → `Settings`).
+  - Added `UpdateChecker` and a "Check for updates" row at the bottom of `SettingsFragment` (portrait and landscape) that compares against GitHub Releases and prompts to open the release page.
 - **2026-10-01 (v0.4.0)**:
   - Added bidirectional Japanese phonetic search support: Kana to Romaji, Romaji to Kana, and common Kanji app readings.
   - Implemented bilingual English ↔ Japanese application alias matching and package keyword extraction.

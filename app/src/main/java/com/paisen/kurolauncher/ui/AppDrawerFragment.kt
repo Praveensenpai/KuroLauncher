@@ -25,6 +25,7 @@ import com.paisen.kurolauncher.data.AppModel
 import com.paisen.kurolauncher.data.Constants
 import com.paisen.kurolauncher.data.Prefs
 import com.paisen.kurolauncher.databinding.FragmentAppDrawerBinding
+import com.paisen.kurolauncher.helper.JapaneseSearchHelper
 import com.paisen.kurolauncher.helper.deletePinnedShortcut
 import com.paisen.kurolauncher.helper.hideKeyboard
 import com.paisen.kurolauncher.helper.isEinkDisplay
@@ -43,7 +44,6 @@ class AppDrawerFragment : BaseFragment() {
     private lateinit var adapter: AppDrawerAdapter
     private lateinit var linearLayoutManager: LinearLayoutManager
     private var searchTextView: TextView? = null
-    private var cachedIsCjkKeyboard: Boolean? = null
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
@@ -138,25 +138,24 @@ class AppDrawerFragment : BaseFragment() {
         val start = BaseInputConnection.getComposingSpanStart(text)
         val end = BaseInputConnection.getComposingSpanEnd(text)
         if (start !in 0 until end) return false
-        return isCjkKeyboard()
+        val composingText = text.subSequence(start, end)
+        if (composingText.any { JapaneseSearchHelper.isKana(it) }) return false
+        return isChineseKeyboard()
     }
 
-    private fun isCjkKeyboard(): Boolean {
-        cachedIsCjkKeyboard?.let { return it }
-        val result = try {
+    private fun isChineseKeyboard(): Boolean {
+        return try {
             val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             val subtype = imm.currentInputMethodSubtype
             val language = when {
                 subtype == null -> ""
-                subtype.languageTag.isNotEmpty() -> subtype.languageTag // e.g. "zh-CN", "ja-JP", "en-US"
-                else -> subtype.locale // deprecated fallback, e.g. "zh_CN"
+                subtype.languageTag.isNotEmpty() -> subtype.languageTag
+                else -> subtype.locale
             }
-            language.startsWith("zh") || language.startsWith("ja") || language.startsWith("ko")
+            language.startsWith("zh")
         } catch (e: Exception) {
             false
         }
-        cachedIsCjkKeyboard = result
-        return result
     }
 
     private fun initAdapter() {
@@ -383,7 +382,6 @@ class AppDrawerFragment : BaseFragment() {
 
     override fun onStart() {
         super.onStart()
-        cachedIsCjkKeyboard = null
         binding.search.showKeyboard(prefs.autoShowKeyboard)
     }
 

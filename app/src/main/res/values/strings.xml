@@ -190,4 +190,12 @@
     <string name="text_tone_70">70% (Medium grey)</string>
     <string name="text_tone_60">60% (Muted grey)</string>
     <string name="text_tone_50">50% (Dim grey)</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="checking_for_updates">Checking for updates…</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">A new version (%1$s) is available. You are currently on %2$s.\n\nOpen the GitHub release page to download and install it?</string>
+    <string name="open_release">Open</string>
+    <string name="cancel">Cancel</string>
+    <string name="up_to_date">You are on the latest version (%1$s)</string>
+    <string name="update_check_failed">Could not check for updates</string>
 </resources>

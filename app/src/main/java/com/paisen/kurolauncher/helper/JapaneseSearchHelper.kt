@@ -243,6 +243,20 @@ object JapaneseSearchHelper {
                     }
                 }
             }
+        } else {
+            // 3. Reverse Bilingual aliases: English app label -> Japanese keys & readings
+            val lowerLabel = trimmedLabel.lowercase(Locale.ROOT)
+            val labelWords = lowerLabel.split(Regex("[-_+,.`'\\s\\p{Z}]+")).filter { it.isNotEmpty() }
+            for ((jpKey, enAliases) in JapaneseKanaData.BILINGUAL_APP_ALIASES) {
+                if (enAliases.any { alias -> lowerLabel == alias || labelWords.contains(alias) }) {
+                    terms.add(jpKey)
+                    terms.add(hiraganaToKatakana(jpKey).lowercase(Locale.ROOT))
+                    terms.add(katakanaToHiragana(jpKey).lowercase(Locale.ROOT))
+                    JapaneseKanaData.KANJI_APP_READINGS[jpKey]?.forEach { reading ->
+                        terms.add(reading.lowercase(Locale.ROOT))
+                    }
+                }
+            }
         }
 
         // Remove empty or identical to label
@@ -271,17 +285,39 @@ object JapaneseSearchHelper {
             if (term.contains(q)) return 45
         }
 
-        // 3. Phonetic query conversion: Latin Romaji query -> Kana match against appLabel
-        val (hiraQuery, kataQuery) = romajiToKana(q)
-        if (hiraQuery.isNotEmpty() && hiraQuery != q) {
-            val hiraLabel = katakanaToHiragana(appLabel)
-            val kataLabel = hiraganaToKatakana(appLabel)
+        // 3. Phonetic query conversion:
+        if (q.any { isKana(it) }) {
+            // 3a. Kana query -> Romaji match against English appLabel and searchTerms
+            val lowerLabel = appLabel.trim().lowercase(Locale.ROOT)
+            val labelWords = lowerLabel.split(Regex("[-_+,.`'\\s\\p{Z}]+")).filter { it.isNotEmpty() }
+            for (romajiQuery in kanaToRomaji(q)) {
+                if (romajiQuery.isEmpty()) continue
+                if (lowerLabel == romajiQuery) return 5
+                if (lowerLabel.startsWith(romajiQuery)) return 12
+                if (labelWords.any { it.startsWith(romajiQuery) }) return 22
+                if (lowerLabel.contains(romajiQuery)) return 42
 
-            if (kataLabel.startsWith(kataQuery) || hiraLabel.startsWith(hiraQuery)) {
-                return 12
+                for (term in searchTerms) {
+                    if (term == romajiQuery) return 5
+                    if (term.startsWith(romajiQuery)) return 15
+                    val termWords = term.split(Regex("[-_+,.`'\\s\\p{Z}]+"))
+                    if (termWords.any { it.startsWith(romajiQuery) }) return 25
+                    if (term.contains(romajiQuery)) return 45
+                }
             }
-            if (kataLabel.contains(kataQuery) || hiraLabel.contains(hiraQuery)) {
-                return 42
+        } else {
+            // 3b. Latin Romaji query -> Kana match against Japanese appLabel
+            val (hiraQuery, kataQuery) = romajiToKana(q)
+            if (hiraQuery.isNotEmpty() && hiraQuery != q) {
+                val hiraLabel = katakanaToHiragana(appLabel)
+                val kataLabel = hiraganaToKatakana(appLabel)
+
+                if (kataLabel.startsWith(kataQuery) || hiraLabel.startsWith(hiraQuery)) {
+                    return 12
+                }
+                if (kataLabel.contains(kataQuery) || hiraLabel.contains(hiraQuery)) {
+                    return 42
+                }
             }
         }
 
