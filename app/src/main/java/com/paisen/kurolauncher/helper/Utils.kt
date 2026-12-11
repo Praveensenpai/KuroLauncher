@@ -308,10 +308,11 @@ fun setPlainWallpaperByTheme(context: Context, appTheme: Int) {
 }
 
 fun setDefaultPitchBlackWallpaper(context: Context) {
+    var bitmap: Bitmap? = null
     try {
         val manager = WallpaperManager.getInstance(context)
-        val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.default_wallpaper)
-            ?: createBitmap(1080, 2400).apply { eraseColor(android.graphics.Color.BLACK) }
+        bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.default_wallpaper)
+            ?: createBitmap(64, 64).apply { eraseColor(android.graphics.Color.BLACK) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_SYSTEM)
             manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_LOCK)
@@ -320,26 +321,31 @@ fun setDefaultPitchBlackWallpaper(context: Context) {
         }
     } catch (e: Exception) {
         e.printStackTrace()
+    } finally {
+        bitmap?.recycle()
     }
 }
 
 fun setPlainWallpaper(context: Context, color: Int) {
+    var bitmap: Bitmap? = null
     try {
         if (color == android.R.color.black) {
             setDefaultPitchBlackWallpaper(context)
             return
         }
-        val bitmap = createBitmap(1000, 2000)
+        bitmap = createBitmap(64, 64)
         bitmap.eraseColor(context.getColor(color))
         val manager = WallpaperManager.getInstance(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_SYSTEM)
             manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_LOCK)
-        } else
+        } else {
             manager.setBitmap(bitmap)
-        bitmap.recycle()
+        }
     } catch (e: Exception) {
         e.printStackTrace()
+    } finally {
+        bitmap?.recycle()
     }
 }
 

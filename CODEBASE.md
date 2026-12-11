@@ -237,6 +237,11 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew lintVitalRelease
 ```
 
 ## 6. Recent Iteration Changes
+- **2026-12-11 (v0.5.1)**:
+  - Replaced eager hidden action/rename overlays in `adapter_app_drawer.xml` with `ViewStub`s (`adapter_app_hide_actions.xml`, `adapter_app_rename.xml`) and fixed `TextWatcher` listener accumulation in `AppDrawerAdapter.ViewHolder`.
+  - Wired `LauncherApps.Callback` in `MainActivity` to reload only on real package/shortcut changes and skipped redundant `onResume()` full app-list rebuilds.
+  - Recycled `WallpaperManager` bitmaps in `Utils.kt` and shrank plain-color bitmap allocation to `64x64`.
+  - Removed `requiresFadingEdge="vertical"` and root `animateLayoutChanges` from `fragment_app_drawer.xml`.
 - **2026-12-11 (v0.5.0)**:
   - Fixed single-match auto-launch during Japanese Kana IME composition in `AppDrawerFragment`.
   - Added bidirectional Kana-to-Romaji query matching and reverse bilingual aliases in `JapaneseSearchHelper` (e.g. `アマゾン` / `あまぞん` → `Amazon`, `せってい` → `Settings`).
