@@ -237,6 +237,8 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew lintVitalRelease
 ```
 
 ## 6. Recent Iteration Changes
+- **2026-12-11 (v0.5.2)**:
+  - Excluded `"sec"` and `"samsung"` in `JapaneseSearchHelper.GENERIC_PACKAGE_PARTS` so Kana `せ` queries no longer match unrelated Samsung system apps (`com.sec.android.*`).
 - **2026-12-11 (v0.5.1)**:
   - Replaced eager hidden action/rename overlays in `adapter_app_drawer.xml` with `ViewStub`s (`adapter_app_hide_actions.xml`, `adapter_app_rename.xml`) and fixed `TextWatcher` listener accumulation in `AppDrawerAdapter.ViewHolder`.
   - Wired `LauncherApps.Callback` in `MainActivity` to reload only on real package/shortcut changes and skipped redundant `onResume()` full app-list rebuilds.

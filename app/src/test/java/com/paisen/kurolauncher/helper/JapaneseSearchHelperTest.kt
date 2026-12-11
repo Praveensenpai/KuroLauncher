@@ -166,5 +166,9 @@ class JapaneseSearchHelperTest {
         val cameraTerms = JapaneseSearchHelper.generateSearchTerms("Camera", "com.android.camera")
         val kameraScore = JapaneseSearchHelper.getJapaneseMatchScore("Camera", cameraTerms, "カメラ")
         assertNotNull("Reverse bilingual 'カメラ' should match 'Camera'", kameraScore)
+
+        val secCameraTerms = JapaneseSearchHelper.generateSearchTerms("カメラ", "com.sec.android.app.camera")
+        val seOnCamera = JapaneseSearchHelper.getJapaneseMatchScore("カメラ", secCameraTerms, "せ")
+        assertEquals("Generic vendor 'sec' should not match 'せ' on カメラ", null, seOnCamera)
     }
 }

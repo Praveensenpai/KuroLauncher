@@ -9,8 +9,8 @@ import java.util.Locale
 object JapaneseSearchHelper {
 
     private val GENERIC_PACKAGE_PARTS = setOf(
-        "com", "org", "net", "jp", "co", "ne", "android", "google", "app", "apps",
-        "mobile", "client", "service", "main", "ui", "internal", "release", "debug"
+        "com", "org", "net", "jp", "co", "ne", "android", "google", "sec", "samsung",
+        "app", "apps", "mobile", "client", "service", "main", "ui", "internal", "release", "debug"
     )
 
     fun isHiragana(c: Char): Boolean = c in '\u3041'..'\u3096'
