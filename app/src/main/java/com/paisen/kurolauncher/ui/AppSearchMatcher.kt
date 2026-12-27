@@ -23,7 +23,7 @@ internal object AppSearchMatcher {
         return JapaneseSearchHelper.getJapaneseMatchScore(app.appLabel, searchTerms, query)
     }
 
-    private fun getDirectMatchScore(appLabel: String, rawQuery: String): Int? {
+    internal fun getDirectMatchScore(appLabel: String, rawQuery: String): Int? {
         val query = rawQuery.trim()
         if (query.isEmpty()) return 0
 
