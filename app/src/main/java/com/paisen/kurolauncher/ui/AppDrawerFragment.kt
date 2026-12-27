@@ -1,5 +1,6 @@
 package com.paisen.kurolauncher.ui
 
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -9,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.BaseInputConnection
+import android.view.inputmethod.InputMethodManager
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.SearchView
@@ -23,6 +25,7 @@ import com.paisen.kurolauncher.data.AppModel
 import com.paisen.kurolauncher.data.Constants
 import com.paisen.kurolauncher.data.Prefs
 import com.paisen.kurolauncher.databinding.FragmentAppDrawerBinding
+import com.paisen.kurolauncher.helper.JapaneseSearchHelper
 import com.paisen.kurolauncher.helper.deletePinnedShortcut
 import com.paisen.kurolauncher.helper.hideKeyboard
 import com.paisen.kurolauncher.helper.isEinkDisplay
@@ -136,7 +139,21 @@ class AppDrawerFragment : BaseFragment() {
         if (text !is Spannable) return false
         val start = BaseInputConnection.getComposingSpanStart(text)
         val end = BaseInputConnection.getComposingSpanEnd(text)
-        return start in 0 until end
+        if (start !in 0 until end) return false
+        val composingText = text.subSequence(start, end)
+        if (composingText.any { JapaneseSearchHelper.isKana(it) }) return false
+        return isChineseKeyboard()
+    }
+
+    private fun isChineseKeyboard(): Boolean {
+        return try {
+            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            val subtype = imm.currentInputMethodSubtype ?: return false
+            val language = subtype.languageTag.ifEmpty { subtype.locale }
+            language.startsWith("zh")
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun initAdapter() {

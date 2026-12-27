@@ -6,7 +6,7 @@
 
 A pitch-black, distraction-free Android launcher built for focus and AMOLED displays.
 
-[![Download Latest](https://img.shields.io/badge/Download-v0.5.3-89b4fa?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/Praveensenpai/KuroLauncher/releases/latest)
+[![Download Latest](https://img.shields.io/badge/Download-v0.5.4-89b4fa?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/Praveensenpai/KuroLauncher/releases/latest)
 [![Platform](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/Praveensenpai/KuroLauncher)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-cba6f7?style=for-the-badge&logo=kotlin&logoColor=1e1e2e)](https://kotlinlang.org)
 [![License](https://img.shields.io/badge/License-GPLv3-a6e3a1?style=for-the-badge)](LICENSE)
@@ -62,7 +62,7 @@ gh release download --repo Praveensenpai/KuroLauncher --pattern "*.apk"
 Install via ADB:
 
 ```bash
-adb install -r kuro-launcher-v0.5.3.apk
+adb install -r kuro-launcher-v0.5.4.apk
 ```
 
 <details>
