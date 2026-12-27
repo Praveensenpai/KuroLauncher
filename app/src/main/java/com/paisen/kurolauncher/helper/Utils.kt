@@ -1,45 +1,14 @@
 package com.paisen.kurolauncher.helper
 
-import android.annotation.SuppressLint
-import android.app.WallpaperManager
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
-import android.content.res.Configuration
-import android.content.res.Configuration.UI_MODE_NIGHT_YES
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Matrix
-import android.graphics.Paint
-import android.graphics.Point
-import android.net.Uri
 import android.os.Build
 import android.os.UserHandle
 import android.os.UserManager
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
-import android.provider.AlarmClock
-import android.provider.CalendarContract
-import android.provider.MediaStore
-import android.provider.Settings
-import android.util.DisplayMetrics
-import android.util.Log
-import android.util.TypedValue
-import android.view.HapticFeedbackConstants
-import android.view.View
-import android.view.WindowManager
 import android.widget.Toast
-import androidx.annotation.AttrRes
-import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.graphics.createBitmap
-import androidx.core.net.toUri
 import com.paisen.kurolauncher.BuildConfig
 import com.paisen.kurolauncher.R
 import com.paisen.kurolauncher.data.AppModel
@@ -48,17 +17,7 @@ import com.paisen.kurolauncher.data.Prefs
 import com.paisen.kurolauncher.data.shortcutIdentity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.text.Collator
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.Scanner
-import kotlin.math.pow
-import kotlin.math.sqrt
 
 fun Context.showToast(message: String?, duration: Int = Toast.LENGTH_SHORT) {
     if (message.isNullOrBlank()) return
@@ -102,24 +61,18 @@ suspend fun getAppsList(
                         searchTerms = JapaneseSearchHelper.generateSearchTerms(appLabelShown, app.applicationInfo.packageName)
                     )
 
-                    // if the current app is not OLauncher
                     if (app.applicationInfo.packageName != BuildConfig.APPLICATION_ID) {
-                        // is this a hidden app?
                         if (hiddenApps.contains(app.applicationInfo.packageName + "|" + profile.toString())) {
                             if (includeHiddenApps) {
                                 appList.add(appModel)
                             }
-                        } else {
-                            // this is a regular app
-                            if (includeRegularApps) {
-                                appList.add(appModel)
-                            }
+                        } else if (includeRegularApps) {
+                            appList.add(appModel)
                         }
                     }
                 }
             }
 
-            // Add shortcuts if we're getting regular apps
             if (includeRegularApps && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val pinned = try {
                     getPinnedShortcuts(context, prefs, collator)
@@ -186,8 +139,7 @@ private suspend fun getPinnedShortcuts(
         pinnedShortcuts
     }
 
-// This is to ensure backward compatibility with older app versions
-// which did not support multiple user profiles
+// Backward compatibility with older app versions without multiple user profiles
 private fun upgradeHiddenApps(prefs: Prefs) {
     val hiddenAppsSet = prefs.hiddenApps
     val newHiddenAppsSet = mutableSetOf<String>()
@@ -202,8 +154,7 @@ private fun upgradeHiddenApps(prefs: Prefs) {
 fun isPackageInstalled(context: Context, packageName: String, userString: String): Boolean {
     val launcher = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     val activityInfo = launcher.getActivityList(packageName, getUserHandleFromString(context, userString))
-    if (activityInfo.isNotEmpty()) return true
-    return false
+    return activityInfo.isNotEmpty()
 }
 
 fun isPrivateSpaceProfile(context: Context, userHandle: UserHandle): Boolean {
@@ -295,60 +246,6 @@ fun getDefaultLauncherPackage(context: Context): String {
     } else "android"
 }
 
-fun setPlainWallpaperByTheme(context: Context, appTheme: Int) {
-    when (appTheme) {
-        AppCompatDelegate.MODE_NIGHT_YES -> setPlainWallpaper(context, android.R.color.black)
-        AppCompatDelegate.MODE_NIGHT_NO -> setPlainWallpaper(context, android.R.color.white)
-        else -> {
-            if (context.isDarkThemeOn())
-                setPlainWallpaper(context, android.R.color.black)
-            else setPlainWallpaper(context, android.R.color.white)
-        }
-    }
-}
-
-fun setDefaultPitchBlackWallpaper(context: Context) {
-    var bitmap: Bitmap? = null
-    try {
-        val manager = WallpaperManager.getInstance(context)
-        bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.default_wallpaper)
-            ?: createBitmap(64, 64).apply { eraseColor(android.graphics.Color.BLACK) }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_SYSTEM)
-            manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_LOCK)
-        } else {
-            manager.setBitmap(bitmap)
-        }
-    } catch (e: Exception) {
-        e.printStackTrace()
-    } finally {
-        bitmap?.recycle()
-    }
-}
-
-fun setPlainWallpaper(context: Context, color: Int) {
-    var bitmap: Bitmap? = null
-    try {
-        if (color == android.R.color.black) {
-            setDefaultPitchBlackWallpaper(context)
-            return
-        }
-        bitmap = createBitmap(64, 64)
-        bitmap.eraseColor(context.getColor(color))
-        val manager = WallpaperManager.getInstance(context)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_SYSTEM)
-            manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_LOCK)
-        } else {
-            manager.setBitmap(bitmap)
-        }
-    } catch (e: Exception) {
-        e.printStackTrace()
-    } finally {
-        bitmap?.recycle()
-    }
-}
-
 fun getChangedAppTheme(context: Context, currentAppTheme: Int): Int {
     return when (currentAppTheme) {
         AppCompatDelegate.MODE_NIGHT_YES -> AppCompatDelegate.MODE_NIGHT_NO
@@ -369,420 +266,3 @@ fun openAppInfo(context: Context, userHandle: UserHandle, packageName: String) {
     else
         context.showToast(context.getString(R.string.unable_to_open_app_info))
 }
-
-suspend fun getBitmapFromURL(src: String?): Bitmap? {
-    return withContext(Dispatchers.IO) {
-        var bitmap: Bitmap? = null
-        try {
-            val url = URL(src)
-            val connection: HttpURLConnection = url
-                .openConnection() as HttpURLConnection
-            connection.doInput = true
-            connection.connect()
-            val input: InputStream = connection.inputStream
-            bitmap = BitmapFactory.decodeStream(input)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        bitmap
-    }
-}
-
-suspend fun getWallpaperBitmap(originalImage: Bitmap, width: Int, height: Int): Bitmap {
-    return withContext(Dispatchers.IO) {
-
-        val background = createBitmap(width, height)
-
-        val originalWidth: Float = originalImage.width.toFloat()
-        val originalHeight: Float = originalImage.height.toFloat()
-
-        val canvas = Canvas(background)
-        val heightScale: Float = height / originalHeight
-        val widthScale: Float = width / originalWidth
-        val scale = maxOf(heightScale, widthScale)
-
-        val (xTranslation, yTranslation) = if (heightScale > widthScale)
-            Pair((width - originalWidth * heightScale) / 2.0f, 0f)
-        else
-            Pair(0f, (height - originalHeight * widthScale) / 2.0f)
-
-        val transformation = Matrix()
-        transformation.postTranslate(xTranslation, yTranslation)
-        transformation.preScale(scale, scale)
-
-        val paint = Paint()
-        paint.isFilterBitmap = true
-        canvas.drawBitmap(originalImage, transformation, paint)
-
-        background
-    }
-}
-
-suspend fun setWallpaper(appContext: Context, url: String): Boolean {
-    return withContext(Dispatchers.IO) {
-        val originalImageBitmap = getBitmapFromURL(url) ?: return@withContext false
-        if (appContext.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && isTablet(appContext).not())
-            return@withContext false
-
-        val wallpaperManager = WallpaperManager.getInstance(appContext)
-        val (width, height) = getScreenDimensions(appContext)
-        val scaledBitmap = getWallpaperBitmap(originalImageBitmap, width, height)
-
-        try {
-            wallpaperManager.setBitmap(scaledBitmap, null, false, WallpaperManager.FLAG_SYSTEM)
-            wallpaperManager.setBitmap(scaledBitmap, null, false, WallpaperManager.FLAG_LOCK)
-        } catch (e: Exception) {
-            return@withContext false
-        }
-
-        try {
-            originalImageBitmap.recycle()
-            scaledBitmap.recycle()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        true
-    }
-}
-
-suspend fun setWallpaperFromUri(appContext: Context, uri: Uri): Boolean {
-    return withContext(Dispatchers.IO) {
-        val originalImageBitmap = try {
-            appContext.contentResolver.openInputStream(uri)?.use { inputStream ->
-                BitmapFactory.decodeStream(inputStream)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        } ?: return@withContext false
-
-        if (appContext.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && isTablet(appContext).not())
-            return@withContext false
-
-        val wallpaperManager = WallpaperManager.getInstance(appContext)
-        val (width, height) = getScreenDimensions(appContext)
-        val scaledBitmap = getWallpaperBitmap(originalImageBitmap, width, height)
-
-        try {
-            wallpaperManager.setBitmap(scaledBitmap, null, false, WallpaperManager.FLAG_SYSTEM)
-            wallpaperManager.setBitmap(scaledBitmap, null, false, WallpaperManager.FLAG_LOCK)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            return@withContext false
-        }
-
-        try {
-            originalImageBitmap.recycle()
-            scaledBitmap.recycle()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        true
-    }
-}
-
-fun getScreenDimensions(context: Context): Pair<Int, Int> {
-    val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    val point = Point()
-    windowManager.defaultDisplay.getRealSize(point)
-    return Pair(point.x, point.y)
-}
-
-suspend fun getTodaysWallpaper(wallType: String, firstOpenTime: Long): String {
-    return withContext(Dispatchers.IO) {
-        var wallpaperUrl: String
-        try {
-            val key = if (firstOpenTime.isDaySince() < 10)
-                String.format("0_%s", firstOpenTime.isDaySince().toString())
-            else {
-                val month = SimpleDateFormat("M", Locale.ENGLISH).format(Date()) ?: "0"
-                val day = SimpleDateFormat("d", Locale.ENGLISH).format(Date()) ?: "0"
-                String.format("%s_%s", month, day)
-            }
-
-            val url = URL(Constants.URL_WALLPAPERS)
-            val connection: HttpURLConnection = url.openConnection() as HttpURLConnection
-            connection.doInput = true
-            connection.connect()
-
-            val inputStream = connection.inputStream
-            val scanner = Scanner(inputStream)
-            val stringBuffer = StringBuffer()
-            while (scanner.hasNext()) {
-                stringBuffer.append(scanner.nextLine())
-            }
-
-            val json = JSONObject(stringBuffer.toString())
-            val wallpapers = json.getString(key)
-            val wallpapersJson = JSONObject(wallpapers)
-            wallpaperUrl = wallpapersJson.getString(wallType)
-            wallpaperUrl
-
-        } catch (e: Exception) {
-            wallpaperUrl = getBackupWallpaper(wallType)
-            wallpaperUrl
-        }
-    }
-}
-
-fun getBackupWallpaper(wallType: String): String {
-    return if (wallType == Constants.WALL_TYPE_LIGHT)
-        Constants.URL_DEFAULT_LIGHT_WALLPAPER
-    else Constants.URL_DEFAULT_DARK_WALLPAPER
-}
-
-@SuppressLint("WrongConstant", "PrivateApi")
-fun expandNotificationDrawer(context: Context) {
-    // Source: https://stackoverflow.com/a/51132142
-    try {
-        val statusBarService = context.getSystemService("statusbar")
-        val statusBarManager = Class.forName("android.app.StatusBarManager")
-        val method = statusBarManager.getMethod("expandNotificationsPanel")
-        method.invoke(statusBarService)
-    } catch (e: Exception) {
-        e.printStackTrace()
-    }
-}
-
-fun openDialerApp(context: Context) {
-    try {
-        val sendIntent = Intent(Intent.ACTION_DIAL)
-        context.startActivity(sendIntent)
-    } catch (e: Exception) {
-        e.printStackTrace()
-    }
-}
-
-fun openCameraApp(context: Context) {
-    try {
-        val sendIntent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
-        context.startActivity(sendIntent)
-    } catch (e: Exception) {
-        e.printStackTrace()
-    }
-}
-
-fun openAlarmApp(context: Context) {
-    try {
-        val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS)
-        context.startActivity(intent)
-    } catch (e: Exception) {
-        Log.d("TAG", e.toString())
-    }
-}
-
-fun openCalendar(context: Context) {
-    try {
-        val calendarUri = CalendarContract.CONTENT_URI
-            .buildUpon()
-            .appendPath("time")
-            .build()
-        context.startActivity(Intent(Intent.ACTION_VIEW, calendarUri))
-    } catch (e: Exception) {
-        try {
-            val intent = Intent(Intent.ACTION_MAIN)
-            intent.addCategory(Intent.CATEGORY_APP_CALENDAR)
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-}
-
-fun isAccessServiceEnabled(context: Context): Boolean {
-    val enabled = try {
-        Settings.Secure.getInt(context.applicationContext.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED)
-    } catch (e: Exception) {
-        0
-    }
-    if (enabled == 1) {
-        val enabledServicesString: String? = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-        return enabledServicesString?.contains(context.packageName + "/" + MyAccessibilityService::class.java.name) ?: false
-    }
-    return false
-}
-
-fun isTablet(context: Context): Boolean {
-    val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    val metrics = DisplayMetrics()
-    windowManager.defaultDisplay.getMetrics(metrics)
-    val widthInches = metrics.widthPixels / metrics.xdpi
-    val heightInches = metrics.heightPixels / metrics.ydpi
-    val diagonalInches = sqrt(widthInches.toDouble().pow(2.0) + heightInches.toDouble().pow(2.0))
-    if (diagonalInches >= 7.0) return true
-    return false
-}
-
-fun Context.isDarkThemeOn(): Boolean {
-    return resources.configuration.uiMode and
-            Configuration.UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
-}
-
-fun Context.copyToClipboard(text: String) {
-    val clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clipData = ClipData.newPlainText(getString(R.string.app_name), text)
-    clipboardManager.setPrimaryClip(clipData)
-    showToast("")
-}
-
-fun Context.openUrl(url: String) {
-    if (url.isEmpty()) return
-    val intent = Intent(Intent.ACTION_VIEW)
-    intent.data = Uri.parse(url)
-    startActivity(intent)
-}
-
-fun Context.isSystemApp(packageName: String, user: UserHandle? = null): Boolean {
-    if (packageName.isBlank()) return true
-    return try {
-        val launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-        val targetUser = user ?: android.os.Process.myUserHandle()
-        val activityList = launcherApps.getActivityList(packageName, targetUser)
-        if (activityList.isNotEmpty()) {
-            val applicationInfo = activityList.first().applicationInfo
-            ((applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0)
-                    || (applicationInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0))
-        } else {
-            val applicationInfo = packageManager.getApplicationInfo(packageName, 0)
-            ((applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0)
-                    || (applicationInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0))
-        }
-    } catch (e: Exception) {
-        e.printStackTrace()
-        false
-    }
-}
-
-fun Context.uninstall(packageName: String) {
-    val intent = Intent(Intent.ACTION_DELETE)
-    intent.data = Uri.parse("package:$packageName")
-    startActivity(intent)
-}
-
-@ColorInt
-fun Context.getColorFromAttr(
-    @AttrRes attrColor: Int,
-    typedValue: TypedValue = TypedValue(),
-    resolveRefs: Boolean = true,
-): Int {
-    theme.resolveAttribute(attrColor, typedValue, resolveRefs)
-    return typedValue.data
-}
-
-fun Context.shareApp() {
-    val message = getString(R.string.are_you_using_your_phone_or_is_your_phone_using_you) +
-            "\n" + Constants.URL_OLAUNCHER_PLAY_STORE
-    val sendIntent: Intent = Intent().apply {
-        action = Intent.ACTION_SEND
-        putExtra(Intent.EXTRA_TEXT, message)
-        type = "text/plain"
-    }
-
-    val shareIntent = Intent.createChooser(sendIntent, null)
-    startActivity(shareIntent)
-}
-
-fun Context.rateApp() {
-    val intent = Intent(
-        Intent.ACTION_VIEW,
-        Constants.URL_OLAUNCHER_PLAY_STORE.toUri()
-    )
-    var flags = Intent.FLAG_ACTIVITY_NO_HISTORY or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-    flags = flags or Intent.FLAG_ACTIVITY_NEW_DOCUMENT
-    intent.addFlags(flags)
-    startActivity(intent)
-}
-
-@RequiresApi(Build.VERSION_CODES.N_MR1)
-fun Context.deletePinnedShortcut(packageName: String, shortcutIdToDelete: String, user: UserHandle) {
-    val launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-
-    // 1. Query for existing pinned shortcuts for the package
-    val query = LauncherApps.ShortcutQuery().apply {
-        setPackage(packageName)
-        // Query only for pinned shortcuts
-        setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
-    }
-
-    try {
-        val pinnedShortcuts = launcherApps.getShortcuts(query, user)
-
-        if (pinnedShortcuts != null) {
-            // 2. Filter out the shortcut to be deleted
-            val updatedPinnedIds = pinnedShortcuts
-                .filter { it.id != shortcutIdToDelete }
-                .map { it.id }
-
-            // 3. Re-pin the remaining shortcuts
-            // This replaces the existing set of pinned shortcuts for this package
-            launcherApps.pinShortcuts(packageName, updatedPinnedIds, user)
-        }
-    } catch (e: SecurityException) {
-        // Handle cases where the app doesn't have permission
-        // (e.g., not the default launcher or active voice interaction service)
-        Log.e("ShortcutHelper", "Permission denied to modify pinned shortcuts for $packageName", e)
-    } catch (e: IllegalStateException) {
-        // Handle cases where the user profile is locked or not running
-        Log.e("ShortcutHelper", "User profile unavailable for modifying pinned shortcuts for $packageName", e)
-    } catch (e: Exception) {
-        // Handle other potential exceptions (like RemoteException wrapped)
-        Log.e("ShortcutHelper", "Failed to modify pinned shortcuts for $packageName", e)
-    }
-}
-
-fun String.formatTextCase(textCase: Int): String = when (textCase) {
-    Constants.TextCase.LOWERCASE -> this.lowercase()
-    Constants.TextCase.UPPERCASE -> this.uppercase()
-    else -> this
-}
-
-fun View?.triggerHapticFeedback(context: Context) {
-    try {
-        val prefs = Prefs(context)
-        if (!prefs.hapticFeedback) return
-
-        if (this != null && performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)) {
-            return
-        }
-
-        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-            vm?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator?.vibrate(VibrationEffect.createOneShot(15, VibrationEffect.DEFAULT_AMPLITUDE))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator?.vibrate(15)
-        }
-    } catch (e: Exception) {
-        e.printStackTrace()
-    }
-}
-
-fun Context.getTextToneColor(): Int {
-    val prefs = Prefs(this)
-    return getTextToneColor(prefs.textTone)
-}
-
-fun getTextToneColor(percent: Int): Int {
-    return when (percent) {
-        Constants.TextTone.TONE_100 -> android.graphics.Color.rgb(255, 255, 255)
-        Constants.TextTone.TONE_90 -> android.graphics.Color.rgb(230, 230, 230)
-        Constants.TextTone.TONE_80 -> android.graphics.Color.rgb(204, 204, 204)
-        Constants.TextTone.TONE_70 -> android.graphics.Color.rgb(179, 179, 179)
-        Constants.TextTone.TONE_60 -> android.graphics.Color.rgb(153, 153, 153)
-        Constants.TextTone.TONE_50 -> android.graphics.Color.rgb(128, 128, 128)
-        else -> {
-            val v = (255 * percent.coerceIn(50, 100) / 100)
-            android.graphics.Color.rgb(v, v, v)
-        }
-    }
-}
-
