@@ -28,66 +28,73 @@ fun Context.showToast(stringResource: Int, duration: Int = Toast.LENGTH_SHORT) {
     Toast.makeText(this, getString(stringResource), duration).show()
 }
 
-suspend fun getAppsList(
+data class CachedApps(
+    val regularApps: List<AppModel>,
+    val hiddenApps: List<AppModel>,
+)
+
+suspend fun loadAllApps(
     context: Context,
     prefs: Prefs,
-    includeRegularApps: Boolean = true,
-    includeHiddenApps: Boolean = false,
-): MutableList<AppModel> {
-    return withContext(Dispatchers.IO) {
-        val appList: MutableList<AppModel> = mutableListOf()
+): CachedApps = withContext(Dispatchers.IO) {
+    val regularList = mutableListOf<AppModel>()
+    val hiddenList = mutableListOf<AppModel>()
 
-        try {
-            if (!Prefs(context).hiddenAppsUpdated) upgradeHiddenApps(Prefs(context))
-            val hiddenApps = Prefs(context).hiddenApps
+    try {
+        if (!prefs.hiddenAppsUpdated) upgradeHiddenApps(prefs)
+        val hiddenApps = prefs.hiddenApps
 
-            val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
-            val launcherApps =
-                context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-            val collator = Collator.getInstance()
+        val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
+        val launcherApps =
+            context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val collator = Collator.getInstance()
 
-            for (profile in userManager.userProfiles) {
-                if (isPrivateSpaceProfile(context, profile)) continue
-                for (app in launcherApps.getActivityList(null, profile)) {
-                    val appLabelShown = prefs.getAppRenameLabel(app.applicationInfo.packageName)
-                        .ifBlank { app.label.toString() }
-                    val appModel = AppModel.App(
-                        appLabel = appLabelShown,
-                        key = collator.getCollationKey(app.label.toString()),
-                        appPackage = app.applicationInfo.packageName,
-                        activityClassName = app.componentName.className,
-                        isNew = (System.currentTimeMillis() - app.firstInstallTime) < Constants.ONE_HOUR_IN_MILLIS,
-                        user = profile,
-                        searchTerms = JapaneseSearchHelper.generateSearchTerms(appLabelShown, app.applicationInfo.packageName)
-                    )
+        for (profile in userManager.userProfiles) {
+            if (isPrivateSpaceProfile(context, profile)) continue
+            for (app in launcherApps.getActivityList(null, profile)) {
+                val packageName = app.applicationInfo.packageName
+                if (packageName == BuildConfig.APPLICATION_ID) continue
+                val appLabelShown = prefs.getAppRenameLabel(packageName)
+                    .ifBlank { app.label.toString() }
+                val appModel = AppModel.App(
+                    appLabel = appLabelShown,
+                    key = collator.getCollationKey(app.label.toString()),
+                    appPackage = packageName,
+                    activityClassName = app.componentName.className,
+                    isNew = (System.currentTimeMillis() - app.firstInstallTime) < Constants.ONE_HOUR_IN_MILLIS,
+                    user = profile,
+                    searchTerms = JapaneseSearchHelper.generateSearchTerms(appLabelShown, packageName)
+                )
 
-                    if (app.applicationInfo.packageName != BuildConfig.APPLICATION_ID) {
-                        if (hiddenApps.contains(app.applicationInfo.packageName + "|" + profile.toString())) {
-                            if (includeHiddenApps) {
-                                appList.add(appModel)
-                            }
-                        } else if (includeRegularApps) {
-                            appList.add(appModel)
-                        }
-                    }
+                if (hiddenApps.contains("$packageName|$profile")) {
+                    hiddenList.add(appModel)
+                } else {
+                    regularList.add(appModel)
                 }
             }
-
-            if (includeRegularApps && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val pinned = try {
-                    getPinnedShortcuts(context, prefs, collator)
-                } catch (e: Exception) {
-                    emptyList()
-                }
-                appList.addAll(pinned)
-            }
-
-            appList.sortWith(compareBy(collator) { it.appLabel })
-        } catch (e: Exception) {
-            e.printStackTrace()
         }
-        appList
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val pinned = try {
+                getPinnedShortcuts(context, prefs, collator)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            regularList.addAll(pinned)
+        }
+
+        val comparator = compareBy<AppModel, String>(collator) { it.appLabel }
+        regularList.sortWith(comparator)
+        hiddenList.sortWith(comparator)
+    } catch (e: Exception) {
+        e.printStackTrace()
     }
+    CachedApps(regularList.toList(), hiddenList.toList())
+}
+
+internal fun mergeSortedApps(regular: List<AppModel>, hidden: List<AppModel>): List<AppModel> {
+    val collator = Collator.getInstance()
+    return (regular + hidden).sortedWith(compareBy(collator) { it.appLabel })
 }
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -145,7 +152,7 @@ private fun upgradeHiddenApps(prefs: Prefs) {
     val newHiddenAppsSet = mutableSetOf<String>()
     for (hiddenPackage in hiddenAppsSet) {
         if (hiddenPackage.contains("|")) newHiddenAppsSet.add(hiddenPackage)
-        else newHiddenAppsSet.add(hiddenPackage + android.os.Process.myUserHandle().toString())
+        else newHiddenAppsSet.add(hiddenPackage + "|" + android.os.Process.myUserHandle().toString())
     }
     prefs.hiddenApps = newHiddenAppsSet
     prefs.hiddenAppsUpdated = true
@@ -258,11 +265,29 @@ fun getChangedAppTheme(context: Context, currentAppTheme: Int): Int {
     }
 }
 
-fun openAppInfo(context: Context, userHandle: UserHandle, packageName: String) {
+fun openAppInfo(context: Context, userHandle: UserHandle, packageName: String): Boolean {
     val launcher = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     val component = launcher.getActivityList(packageName, userHandle).firstOrNull()?.componentName
-    if (component != null)
+    return if (component != null) {
         launcher.startAppDetailsActivity(component, userHandle, null, null)
-    else
+        true
+    } else {
         context.showToast(context.getString(R.string.unable_to_open_app_info))
+        false
+    }
+}
+
+internal fun resolveAppLabel(context: Context, appPackage: String, user: UserHandle): String {
+    val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+    return try {
+        val activityList = launcherApps.getActivityList(appPackage, user)
+        if (activityList.isNotEmpty()) {
+            activityList.first().label.toString()
+        } else {
+            val pm = context.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(appPackage, 0)).toString()
+        }
+    } catch (_: Exception) {
+        ""
+    }
 }

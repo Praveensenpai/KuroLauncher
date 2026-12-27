@@ -1,13 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+   Backup rules for Android 7.0-11 (API 24-30).
+   Android 12+ (API 31+) uses data_extraction_rules.xml instead.
+   Note: Android XML backup rules only include/exclude whole files,
+   not individual SharedPreferences keys.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <include domain="sharedpref" path="com.paisen.kurolauncher.xml" />
 </full-backup-content>

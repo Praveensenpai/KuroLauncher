@@ -9,6 +9,7 @@ import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
+import android.provider.Settings
 import android.view.Gravity
 import android.view.Menu
 import android.view.View
@@ -229,11 +230,34 @@ internal fun SettingsFragment.checkSettingsUpdates(
     }
 }
 
+internal fun SettingsFragment.createAccessibilityDialog(
+    binding: FragmentSettingsBinding,
+    prefs: Prefs,
+    onBeforeOpenSettings: () -> Unit,
+): OlDialog {
+    val serviceEnabled = isAccessServiceEnabled(requireContext())
+    return requireContext().createDialog(
+        title = R.string.gestures,
+        action = if (serviceEnabled) R.string.disable else R.string.enable,
+        message = R.string.accessibility_disclosure,
+        neutral = R.string.not_working,
+        onNeutral = { requireContext().openUrl(Constants.URL_DOUBLE_TAP) },
+        onAction = {
+            populateLockSetting(binding, prefs, requireContext())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                onBeforeOpenSettings()
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+        },
+    )
+}
+
 internal fun SettingsFragment.toggleSettingsLockMode(
     deviceManager: DevicePolicyManager,
     componentName: ComponentName,
     prefs: Prefs,
     binding: FragmentSettingsBinding,
+    onBeforeLaunchAdmin: () -> Unit,
     showAccessibility: () -> Unit,
 ) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -255,6 +279,7 @@ internal fun SettingsFragment.toggleSettingsLockMode(
             putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, componentName)
             putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_permission_message))
         }
+        onBeforeLaunchAdmin()
         requireActivity().startActivityForResult(intent, Constants.REQUEST_CODE_ENABLE_ADMIN)
     }
     populateLockSetting(binding, prefs, requireContext())
@@ -276,9 +301,12 @@ internal fun authenticateHiddenApps(
         builder.setAllowedAuthenticators(
             BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         ).build()
-    } else {
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         @Suppress("DEPRECATION")
         builder.setDeviceCredentialAllowed(true).build()
+    } else {
+        builder.setNegativeButton(context.getString(R.string.cancel), activity.mainExecutor) { _, _ -> }
+            .build()
     }
     prompt.authenticate(
         CancellationSignal(),

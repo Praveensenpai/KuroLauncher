@@ -12,6 +12,10 @@ object JapaneseSearchHelper {
         "com", "org", "net", "jp", "co", "ne", "android", "google", "sec", "samsung",
         "app", "apps", "mobile", "client", "service", "main", "ui", "internal", "release", "debug"
     )
+    private val camelCaseSplitRegex = Regex("(?<=[a-z])(?=[A-Z])")
+    private val alphaNumSplitRegex = Regex("(?<=[A-Za-z])(?=[0-9])")
+    private val nonAlphaNumRegex = Regex("[^a-zA-Z0-9]+")
+    private val wordSplitRegex = Regex("[-_+,.`'\\s\\p{Z}]+")
 
     fun isHiragana(c: Char): Boolean = c in '\u3041'..'\u3096'
 
@@ -191,9 +195,9 @@ object JapaneseSearchHelper {
             if (lower !in GENERIC_PACKAGE_PARTS && lower.length >= 3) {
                 tokens.add(lower)
             }
-            val camelParts = segment.replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
-                .replace(Regex("(?<=[A-Za-z])(?=[0-9])"), " ")
-                .split(Regex("[^a-zA-Z0-9]+"))
+            val camelParts = segment.replace(camelCaseSplitRegex, " ")
+                .replace(alphaNumSplitRegex, " ")
+                .split(nonAlphaNumRegex)
             for (part in camelParts) {
                 val p = part.lowercase(Locale.ROOT)
                 if (p !in GENERIC_PACKAGE_PARTS && p.length >= 3) {
@@ -246,7 +250,7 @@ object JapaneseSearchHelper {
         } else {
             // 3. Reverse Bilingual aliases: English app label -> Japanese keys & readings
             val lowerLabel = trimmedLabel.lowercase(Locale.ROOT)
-            val labelWords = lowerLabel.split(Regex("[-_+,.`'\\s\\p{Z}]+")).filter { it.isNotEmpty() }
+            val labelWords = lowerLabel.split(wordSplitRegex).filter { it.isNotEmpty() }
             for ((jpKey, enAliases) in JapaneseKanaData.BILINGUAL_APP_ALIASES) {
                 if (enAliases.any { alias -> lowerLabel == alias || labelWords.contains(alias) }) {
                     terms.add(jpKey)
@@ -280,7 +284,7 @@ object JapaneseSearchHelper {
 
         // 2. Word boundary or sub-token match in search terms
         for (term in searchTerms) {
-            val words = term.split(Regex("[-_+,.`'\\s\\p{Z}]+"))
+            val words = term.split(wordSplitRegex)
             if (words.any { it.startsWith(q) }) return 25
             if (term.contains(q)) return 45
         }
@@ -289,7 +293,7 @@ object JapaneseSearchHelper {
         if (q.any { isKana(it) }) {
             // 3a. Kana query -> Romaji match against English appLabel and searchTerms
             val lowerLabel = appLabel.trim().lowercase(Locale.ROOT)
-            val labelWords = lowerLabel.split(Regex("[-_+,.`'\\s\\p{Z}]+")).filter { it.isNotEmpty() }
+            val labelWords = lowerLabel.split(wordSplitRegex).filter { it.isNotEmpty() }
             for (romajiQuery in kanaToRomaji(q)) {
                 if (romajiQuery.isEmpty()) continue
                 if (lowerLabel == romajiQuery) return 5
@@ -300,7 +304,7 @@ object JapaneseSearchHelper {
                 for (term in searchTerms) {
                     if (term == romajiQuery) return 5
                     if (term.startsWith(romajiQuery)) return 15
-                    val termWords = term.split(Regex("[-_+,.`'\\s\\p{Z}]+"))
+                    val termWords = term.split(wordSplitRegex)
                     if (termWords.any { it.startsWith(romajiQuery) }) return 25
                     if (term.contains(romajiQuery)) return 45
                 }

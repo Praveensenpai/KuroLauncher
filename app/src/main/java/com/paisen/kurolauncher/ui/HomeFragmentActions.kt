@@ -56,8 +56,16 @@ internal fun Fragment.applyHomeAppText(
     shortcutId: String?,
     textCase: Int,
 ): Boolean {
+    if (packageName.isBlank()) {
+        textView.text = ""
+        return false
+    }
     val userHandle = getUserHandleFromString(requireContext(), userString)
     if (isShortcut) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
+            textView.text = ""
+            return false
+        }
         val launcherApps = requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val query = LauncherApps.ShortcutQuery().apply {
             setPackage(packageName)

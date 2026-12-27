@@ -7,6 +7,8 @@ import java.text.Normalizer
 internal object AppSearchMatcher {
     private val diacriticsRegex = Regex("\\p{InCombiningDiacriticalMarks}+")
     private val separatorsRegex = Regex("[-_+,.`'\\s\\p{Z}]")
+    private val camelCaseSplitRegex = Regex("(?<=[a-z])(?=[A-Z])")
+    private val wordSplitRegex = Regex("[-_+,.`'\\s\\p{Z}]+")
 
     fun getMatchScore(app: AppModel, rawQuery: String): Int? {
         val query = rawQuery.trim()
@@ -30,8 +32,8 @@ internal object AppSearchMatcher {
         if (appLabel.equals(query, ignoreCase = true)) return 0
         if (appLabel.startsWith(query, ignoreCase = true)) return 10
 
-        val camelCaseLabel = appLabel.replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
-        val words = camelCaseLabel.split(Regex("[-_+,.`'\\s\\p{Z}]+")).filter { it.isNotEmpty() }
+        val camelCaseLabel = appLabel.replace(camelCaseSplitRegex, " ")
+        val words = camelCaseLabel.split(wordSplitRegex).filter { it.isNotEmpty() }
         if (words.any { it.startsWith(query, ignoreCase = true) }) return 20
 
         val initials = buildString {

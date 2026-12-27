@@ -15,7 +15,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -31,12 +30,9 @@ import com.paisen.kurolauncher.helper.OlDialog
 import com.paisen.kurolauncher.helper.UpdateChecker
 import com.paisen.kurolauncher.helper.createDialog
 import com.paisen.kurolauncher.helper.hideStatusBar
-import com.paisen.kurolauncher.helper.isAccessServiceEnabled
-import com.paisen.kurolauncher.helper.isEinkDisplay
 import com.paisen.kurolauncher.helper.isTablet
 import com.paisen.kurolauncher.helper.openAppInfo
-import com.paisen.kurolauncher.helper.openUrl
-import com.paisen.kurolauncher.helper.setPlainWallpaper
+import com.paisen.kurolauncher.helper.setDefaultPitchBlackWallpaper
 import com.paisen.kurolauncher.helper.setWallpaperFromUri
 import com.paisen.kurolauncher.helper.showPopupMenu
 import com.paisen.kurolauncher.helper.showStatusBar
@@ -52,10 +48,15 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private lateinit var deviceManager: DevicePolicyManager
     private lateinit var componentName: ComponentName
 
+    companion object {
+        private const val KEY_SCROLL_Y = "settings_scroll_y"
+    }
+
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private var dialog: OlDialog? = null
     private var pendingTextSizeScale: Float = -1f
+    private var lastScrollY: Int = 0
 
     private val selectImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         viewModel.isPickingFile = false
@@ -86,13 +87,27 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.currentVersion.text = UpdateChecker.formatVersion(BuildConfig.VERSION_NAME)
         initClickListeners()
         initObservers()
+        val savedScrollY = savedInstanceState?.getInt(KEY_SCROLL_Y) ?: 0
+        if (savedScrollY > 0) {
+            binding.scrollView.post { _binding?.scrollView?.scrollTo(0, savedScrollY) }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val scrollY = _binding?.scrollView?.scrollY ?: lastScrollY
+        outState.putInt(KEY_SCROLL_Y, scrollY)
     }
 
     override fun onClick(view: View) {
         when (view.id) {
             R.id.olauncherHiddenApps -> showHiddenApps()
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
-            R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
+            R.id.appInfo -> {
+                if (openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)) {
+                    viewModel.isLaunchingExternalSettings = true
+                }
+            }
             R.id.setLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.toggleLock -> toggleLockMode()
             R.id.autoShowKeyboard -> toggleKeyboardText()
@@ -147,7 +162,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
             R.id.swipeLeftApp -> toggleSettingsSwipeApp(requireContext(), prefs, binding, isLeft = true)
             R.id.swipeRightApp -> toggleSettingsSwipeApp(requireContext(), prefs, binding, isLeft = false)
-            R.id.toggleLock -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            R.id.toggleLock -> {
+                viewModel.isLaunchingExternalSettings = true
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
         }
         return true
     }
@@ -170,9 +188,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun initObservers() {
         prefs.firstSettingsOpen = false
-        viewModel.isOlauncherDefault.observe(viewLifecycleOwner) {
-            if (it) {
-                binding.setLauncher.text = getString(R.string.change_default_launcher)
+        viewModel.isOlauncherDefault.observe(viewLifecycleOwner) { isDefault ->
+            binding.setLauncher.text = getString(
+                if (isDefault) R.string.change_default_launcher else R.string.set_as_default_launcher
+            )
+            if (isDefault) {
                 prefs.toShowHintCounter += 1
             }
         }
@@ -228,20 +248,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun showAccessibilityDialog() {
-        val serviceEnabled = isAccessServiceEnabled(requireContext())
         showDialog(
-            requireContext().createDialog(
-                title = R.string.gestures,
-                action = if (serviceEnabled) R.string.disable else R.string.enable,
-                message = R.string.accessibility_disclosure,
-                neutral = R.string.not_working,
-                onNeutral = { requireContext().openUrl(Constants.URL_DOUBLE_TAP) },
-                onAction = {
-                    populateLockSetting(binding, prefs, requireContext())
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                },
-            )
+            createAccessibilityDialog(binding, prefs) {
+                viewModel.isLaunchingExternalSettings = true
+            }
         )
     }
 
@@ -281,24 +291,23 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun toggleLockMode() = toggleSettingsLockMode(
-        deviceManager, componentName, prefs, binding, ::showAccessibilityDialog
+        deviceManager,
+        componentName,
+        prefs,
+        binding,
+        onBeforeLaunchAdmin = { viewModel.isLaunchingExternalSettings = true },
+        showAccessibility = ::showAccessibilityDialog,
     )
 
     private fun removeWallpaper() {
-        val isEink = requireContext().isEinkDisplay()
-        prefs.appTheme = if (isEink) AppCompatDelegate.MODE_NIGHT_NO else AppCompatDelegate.MODE_NIGHT_YES
-        setPlainWallpaper(requireContext(), if (isEink) android.R.color.white else android.R.color.black)
+        setDefaultPitchBlackWallpaper(requireContext())
         prefs.galleryWallpaperSet = false
-        prefs.dailyWallpaper = false
         binding.galleryWallpaper?.text = getString(R.string.off)
-        viewModel.cancelWallpaperWorker()
     }
 
     private fun applyGalleryWallpaper(uri: Uri) = lifecycleScope.launch {
         if (setWallpaperFromUri(requireContext(), uri)) {
-            prefs.dailyWallpaper = false
             prefs.galleryWallpaperSet = true
-            viewModel.cancelWallpaperWorker()
             binding.galleryWallpaper?.text = getString(R.string.on)
             requireContext().showToast(getString(R.string.wallpaper_set_successfully))
         } else {
@@ -358,10 +367,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             requireContext().showToast(getString(R.string.long_press_to_enable))
             return
         }
-        viewModel.getAppList(true)
+        if (viewModel.pickerAppList.value == null) viewModel.getAppList()
         findNavController().navigate(
             R.id.action_settingsFragment_to_appListFragment,
-            bundleOf(Constants.Key.FLAG to flag)
+            bundleOf(
+                Constants.Key.FLAG to flag,
+                Constants.Key.INCLUDE_HIDDEN to true,
+            )
         )
     }
 
@@ -372,6 +384,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     )
 
     override fun onDestroyView() {
+        lastScrollY = _binding?.scrollView?.scrollY ?: lastScrollY
         dialog?.dismiss()
         dialog = null
         applyTextSizeScale()

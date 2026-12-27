@@ -45,12 +45,9 @@ class Prefs(context: Context) {
     var firstOpenTime by longPref(PrefsKeys.FIRST_OPEN_TIME, 0L)
     var firstSettingsOpen by boolPref(PrefsKeys.FIRST_SETTINGS_OPEN, true)
     var firstHide by boolPref(PrefsKeys.FIRST_HIDE, true)
-    var userState by strPref(PrefsKeys.USER_STATE, Constants.UserState.START)
     var lockModeOn by boolPref(PrefsKeys.LOCK_MODE, false)
     var autoShowKeyboard by boolPref(PrefsKeys.AUTO_SHOW_KEYBOARD, true)
     var keyboardMessageShown by boolPref(PrefsKeys.KEYBOARD_MESSAGE, false)
-    var dailyWallpaper by boolPref(PrefsKeys.DAILY_WALLPAPER, false)
-    var dailyWallpaperUrl by strPref(PrefsKeys.DAILY_WALLPAPER_URL)
     var galleryWallpaperSet by boolPref(PrefsKeys.GALLERY_WALLPAPER_SET, false)
     var homeAppsNum by intPref(PrefsKeys.HOME_APPS_NUM, 4)
     var homeAlignment by intPref(PrefsKeys.HOME_ALIGNMENT, Gravity.START)
@@ -65,17 +62,10 @@ class Prefs(context: Context) {
     var textCase by intPref(PrefsKeys.TEXT_CASE, Constants.TextCase.DEFAULT)
     var hapticFeedback by boolPref(PrefsKeys.HAPTIC_FEEDBACK, true)
     var biometricHiddenApps by boolPref(PrefsKeys.BIOMETRIC_HIDDEN_APPS, true)
-    var proMessageShown by boolPref(PrefsKeys.PRO_MESSAGE_SHOWN, false)
     var hideSetDefaultLauncher by boolPref(PrefsKeys.HIDE_SET_DEFAULT_LAUNCHER, false)
     var screenTimeLastUpdated by longPref(PrefsKeys.SCREEN_TIME_LAST_UPDATED, 0L)
-    var launcherRestartTimestamp by longPref(PrefsKeys.LAUNCHER_RESTART_TIMESTAMP, 0L)
-    var shownOnDayOfYear by intPref(PrefsKeys.SHOWN_ON_DAY_OF_YEAR, 0)
     var hiddenAppsUpdated by boolPref(PrefsKeys.HIDDEN_APPS_UPDATED, false)
     var toShowHintCounter by intPref(PrefsKeys.SHOW_HINT_COUNTER, 1)
-    var aboutClicked by boolPref(PrefsKeys.ABOUT_CLICKED, false)
-    var rateClicked by boolPref(PrefsKeys.RATE_CLICKED, false)
-    var wallpaperMsgShown by boolPref(PrefsKeys.WALLPAPER_MSG_SHOWN, false)
-    var shareShownTime by longPref(PrefsKeys.SHARE_SHOWN_TIME, 0L)
 
     var appTheme: Int
         get() = AppCompatDelegate.MODE_NIGHT_YES
@@ -92,8 +82,8 @@ class Prefs(context: Context) {
         set(value) = prefs.edit { putInt(PrefsKeys.TEXT_TONE, value) }
 
     var hiddenApps: MutableSet<String>
-        get() = prefs.getStringSet(PrefsKeys.HIDDEN_APPS, mutableSetOf()) as MutableSet<String>
-        set(value) = prefs.edit { putStringSet(PrefsKeys.HIDDEN_APPS, value) }
+        get() = prefs.getStringSet(PrefsKeys.HIDDEN_APPS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        set(value) = prefs.edit { putStringSet(PrefsKeys.HIDDEN_APPS, value.toSet()) }
 
     var appName1 by strPref(PrefsKeys.APP_NAME_1)
     var appName2 by strPref(PrefsKeys.APP_NAME_2)

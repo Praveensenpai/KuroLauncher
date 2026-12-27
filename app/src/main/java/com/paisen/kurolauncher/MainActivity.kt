@@ -18,37 +18,20 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import com.paisen.kurolauncher.data.Constants
 import com.paisen.kurolauncher.data.Prefs
 import com.paisen.kurolauncher.databinding.ActivityMainBinding
-import com.paisen.kurolauncher.helper.getColorFromAttr
-import com.paisen.kurolauncher.helper.hasBeenDays
-import com.paisen.kurolauncher.helper.hasBeenHours
-import com.paisen.kurolauncher.helper.hasBeenMinutes
-import com.paisen.kurolauncher.helper.isDarkThemeOn
-import com.paisen.kurolauncher.helper.isDaySince
-import com.paisen.kurolauncher.helper.isDefaultLauncher
 import com.paisen.kurolauncher.helper.OlDialog
+import com.paisen.kurolauncher.helper.isDefaultLauncher
 import com.paisen.kurolauncher.helper.isEinkDisplay
-import com.paisen.kurolauncher.helper.isOlauncherDefault
 import com.paisen.kurolauncher.helper.isSystemAnimationsDisabled
 import com.paisen.kurolauncher.helper.isTablet
-import com.paisen.kurolauncher.helper.openUrl
-import com.paisen.kurolauncher.helper.rateApp
 import com.paisen.kurolauncher.helper.resetLauncherViaFakeActivity
 import com.paisen.kurolauncher.helper.setDefaultPitchBlackWallpaper
-import com.paisen.kurolauncher.helper.setPlainWallpaper
-import com.paisen.kurolauncher.helper.shareApp
 import com.paisen.kurolauncher.helper.showLauncherSelector
 import com.paisen.kurolauncher.helper.showMessageDialog
-import com.paisen.kurolauncher.helper.showToast
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import java.util.Calendar
 
 class MainActivity : AppCompatActivity() {
 
@@ -134,6 +117,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         isResumed = true
         viewModel.isPrivateSpaceToggling = false
+        viewModel.isLaunchingExternalSettings = false
         if (viewModel.appList.value == null) {
             viewModel.getAppList()
         }
@@ -141,7 +125,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun registerShortcutCallback() {
         val launcherApps = getSystemService(LauncherApps::class.java)
-        launcherAppsCallback = object : LauncherApps.Callback() {
+        val callback = object : LauncherApps.Callback() {
             override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) {
                 viewModel.getAppList()
             }
@@ -178,7 +162,8 @@ class MainActivity : AppCompatActivity() {
                 viewModel.getAppList()
             }
         }
-        launcherApps.registerCallback(launcherAppsCallback!!)
+        launcherAppsCallback = callback
+        launcherApps.registerCallback(callback)
     }
 
     override fun onStop() {
@@ -195,7 +180,8 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent?) {
         // Home button for recents feature disabled
         // val alreadyHome = navController.currentDestination?.id == R.id.mainFragment
-        backToHomeScreen()
+        viewModel.isLaunchingExternalSettings = false
+        backToHomeScreen(force = true)
         // if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
         //     viewModel.showRecentApps.call()
         super.onNewIntent(intent)
@@ -231,6 +217,7 @@ class MainActivity : AppCompatActivity() {
 
                 Constants.Dialog.DIGITAL_WELLBEING -> {
                     showMessage(R.string.screen_time, R.string.app_usage_message, R.string.permission) {
+                        viewModel.isLaunchingExternalSettings = true
                         startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                     }
                 }
@@ -255,17 +242,11 @@ class MainActivity : AppCompatActivity() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
-    private fun backToHomeScreen() {
-        if (viewModel.isPrivateSpaceToggling || viewModel.isPickingFile) return
+    private fun backToHomeScreen(force: Boolean = false) {
+        if (!force && (viewModel.isPrivateSpaceToggling || viewModel.isPickingFile || viewModel.isLaunchingExternalSettings)) return
         messageDialog?.dismiss()
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)
-    }
-
-    private fun setPlainWallpaper() {
-        if (this.isDarkThemeOn())
-            setPlainWallpaper(this, android.R.color.black)
-        else setPlainWallpaper(this, android.R.color.white)
     }
 
     private fun openLauncherChooser(resetFailed: Boolean) {

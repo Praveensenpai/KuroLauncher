@@ -1,6 +1,5 @@
 package com.paisen.kurolauncher.ui
 
-import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -10,7 +9,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.BaseInputConnection
-import android.view.inputmethod.InputMethodManager
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.SearchView
@@ -25,7 +23,6 @@ import com.paisen.kurolauncher.data.AppModel
 import com.paisen.kurolauncher.data.Constants
 import com.paisen.kurolauncher.data.Prefs
 import com.paisen.kurolauncher.databinding.FragmentAppDrawerBinding
-import com.paisen.kurolauncher.helper.JapaneseSearchHelper
 import com.paisen.kurolauncher.helper.deletePinnedShortcut
 import com.paisen.kurolauncher.helper.hideKeyboard
 import com.paisen.kurolauncher.helper.isEinkDisplay
@@ -47,6 +44,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
+    private var includeHidden = false
     private var currentAppList: List<AppModel>? = null
     private var currentPrivateSpaceApps: List<AppModel>? = null
     private var currentPrivateSpaceLocked: Boolean = true
@@ -71,6 +69,7 @@ class AppDrawerFragment : BaseFragment() {
         arguments?.let {
             flag = it.getInt(Constants.Key.FLAG, Constants.FLAG_LAUNCH_APP)
             canRename = it.getBoolean(Constants.Key.RENAME, false)
+            includeHidden = it.getBoolean(Constants.Key.INCLUDE_HIDDEN, false)
         }
 
         initViews()
@@ -137,25 +136,7 @@ class AppDrawerFragment : BaseFragment() {
         if (text !is Spannable) return false
         val start = BaseInputConnection.getComposingSpanStart(text)
         val end = BaseInputConnection.getComposingSpanEnd(text)
-        if (start !in 0 until end) return false
-        val composingText = text.subSequence(start, end)
-        if (composingText.any { JapaneseSearchHelper.isKana(it) }) return false
-        return isChineseKeyboard()
-    }
-
-    private fun isChineseKeyboard(): Boolean {
-        return try {
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            val subtype = imm.currentInputMethodSubtype
-            val language = when {
-                subtype == null -> ""
-                subtype.languageTag.isNotEmpty() -> subtype.languageTag
-                else -> subtype.locale
-            }
-            language.startsWith("zh")
-        } catch (e: Exception) {
-            false
-        }
+        return start in 0 until end
     }
 
     private fun initAdapter() {
@@ -203,21 +184,17 @@ class AppDrawerFragment : BaseFragment() {
                 }
                 viewModel.getAppList()
             },
-            appHideListener = { appModel, position ->
+            appHideListener = { appModel ->
+                if (appModel is AppModel.PrivateSpaceHeader) return@AppDrawerAdapter
                 if (appModel is AppModel.PinnedShortcut) {
                     requireContext().showToast("Hiding pinned shortcuts is not supported")
                     return@AppDrawerAdapter
                 }
-                adapter.appFilteredList.removeAt(position)
-                adapter.notifyItemRemoved(position)
-                adapter.appsList.remove(appModel)
+                adapter.removeAppItem(appModel)
 
-                val newSet = mutableSetOf<String>()
-                newSet.addAll(prefs.hiddenApps)
-                if (flag == Constants.FLAG_HIDDEN_APPS)
-                    newSet.remove(appModel.appPackage + "|" + appModel.user.toString())
-                else
-                    newSet.add(appModel.appPackage + "|" + appModel.user.toString())
+                val newSet = prefs.hiddenApps
+                val key = "${appModel.appPackage}|${appModel.user}"
+                if (flag == Constants.FLAG_HIDDEN_APPS) newSet.remove(key) else newSet.add(key)
 
                 prefs.hiddenApps = newSet
                 if (newSet.isEmpty())
@@ -229,7 +206,6 @@ class AppDrawerFragment : BaseFragment() {
                     findNavController().navigate(R.id.action_appListFragment_to_settingsFragment2)
                 }
                 viewModel.getAppList()
-                viewModel.getHiddenApps()
             },
             appRenameListener = { appModel, renameLabel ->
                 val identifier = when (appModel) {
@@ -280,11 +256,12 @@ class AppDrawerFragment : BaseFragment() {
         if (flag == Constants.FLAG_HIDDEN_APPS) {
             viewModel.hiddenApps.observe(viewLifecycleOwner) {
                 it?.let {
-                    adapter.setAppList(it.toMutableList())
+                    adapter.setAppList(it)
                 }
             }
         } else {
-            viewModel.appList.observe(viewLifecycleOwner) {
+            val source = if (includeHidden) viewModel.pickerAppList else viewModel.appList
+            source.observe(viewLifecycleOwner) {
                 currentAppList = it
                 updateCombinedAppList()
             }

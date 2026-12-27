@@ -283,7 +283,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         for (idx in 0 until count) {
             val location = idx + 1
             views[idx].visibility = View.VISIBLE
-            val ok = applyHomeAppText(
+            applyHomeAppText(
                 views[idx],
                 prefs.getAppName(location),
                 prefs.getAppPackage(location),
@@ -292,7 +292,6 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 prefs.getShortcutId(location),
                 prefs.textCase,
             )
-            if (!ok) prefs.clearHomeSlot(location)
         }
     }
 
@@ -354,8 +353,13 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun showAppList(flag: Int, rename: Boolean = false, includeHiddenApps: Boolean = false) {
-        viewModel.getAppList(includeHiddenApps)
-        val args = bundleOf(Constants.Key.FLAG to flag, Constants.Key.RENAME to rename)
+        val cacheMissing = if (includeHiddenApps) viewModel.pickerAppList.value == null else viewModel.appList.value == null
+        if (cacheMissing) viewModel.getAppList()
+        val args = bundleOf(
+            Constants.Key.FLAG to flag,
+            Constants.Key.RENAME to rename,
+            Constants.Key.INCLUDE_HIDDEN to includeHiddenApps,
+        )
         try {
             findNavController().navigate(R.id.action_mainFragment_to_appListFragment, args)
         } catch (e: Exception) {

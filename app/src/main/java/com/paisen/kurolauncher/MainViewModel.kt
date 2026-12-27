@@ -16,18 +16,29 @@ import com.paisen.kurolauncher.data.Constants
 import com.paisen.kurolauncher.data.Prefs
 import com.paisen.kurolauncher.helper.SingleLiveEvent
 import com.paisen.kurolauncher.helper.formattedTimeSpent
-import com.paisen.kurolauncher.helper.getAppsList
 import com.paisen.kurolauncher.helper.getPrivateSpaceApps
 import com.paisen.kurolauncher.helper.getPrivateSpaceUserHandle
-import com.paisen.kurolauncher.helper.hasBeenMinutes
 import com.paisen.kurolauncher.helper.isOlauncherDefault
 import com.paisen.kurolauncher.helper.isPackageInstalled
 import com.paisen.kurolauncher.helper.isPrivateSpaceLocked
+import com.paisen.kurolauncher.helper.loadAllApps
+import com.paisen.kurolauncher.helper.mergeSortedApps
 import com.paisen.kurolauncher.helper.showToast
 import com.paisen.kurolauncher.helper.usageStats.EventLogWrapper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
+
+internal fun shouldRefreshScreenTime(
+    nowMillis: Long,
+    lastUpdatedMillis: Long,
+    hasCachedValue: Boolean,
+): Boolean {
+    if (!hasCachedValue) return true
+    if (nowMillis < lastUpdatedMillis) return true
+    return (nowMillis - lastUpdatedMillis) >= Constants.ONE_MINUTE_IN_MILLIS
+}
 
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -40,6 +51,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val updateSwipeApps = MutableLiveData<Any>()
     val appList = MutableLiveData<List<AppModel>?>()
     val hiddenApps = MutableLiveData<List<AppModel>?>()
+    val pickerAppList = MutableLiveData<List<AppModel>?>()
     val isOlauncherDefault = MutableLiveData<Boolean>()
     val launcherResetFailed = MutableLiveData<Boolean>()
     val homeAppAlignment = MutableLiveData<Int>()
@@ -49,19 +61,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val privateSpaceLocked = MutableLiveData<Boolean>()
     val privateSpaceAvailable = MutableLiveData<Boolean>()
 
-    // Suppress backToHomeScreen during Private Space lock/unlock auth
+    // Suppress backToHomeScreen during external auth, pickers, or system settings
     var isPrivateSpaceToggling = false
     var isPickingFile = false
+    var isLaunchingExternalSettings = false
+    private var screenTimeJob: Job? = null
 
     val showDialog = SingleLiveEvent<String>()
     val checkForMessages = SingleLiveEvent<Unit?>()
     val resetLauncherLiveData = SingleLiveEvent<Unit?>()
     // Home button for recents feature disabled
     // val showRecentApps = SingleLiveEvent<Unit?>()
-
-    init {
-        cancelWallpaperWorker()
-    }
 
     fun selectedApp(appModel: AppModel, flag: Int) {
         if (appModel is AppModel.PrivateSpaceHeader) return
@@ -100,6 +110,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun launchShortcut(appModel: AppModel.PinnedShortcut) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
+            appContext.showToast(appContext.getString(R.string.unable_to_open_shortcut))
+            return
+        }
         val launcher = appContext.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val query = LauncherApps.ShortcutQuery().apply {
             setPackage(appModel.appPackage)
@@ -204,32 +218,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun getAppList(includeHiddenApps: Boolean = false) {
+    fun getAppList() {
         viewModelScope.launch {
-            val apps = getAppsList(appContext, prefs, includeRegularApps = true, includeHiddenApps)
-            appList.value = apps
+            val cached = loadAllApps(appContext, prefs)
+            appList.value = cached.regularApps
+            hiddenApps.value = cached.hiddenApps
+            pickerAppList.value = mergeSortedApps(cached.regularApps, cached.hiddenApps)
         }
         getPrivateSpaceAppList()
     }
 
     fun getHiddenApps() {
-        viewModelScope.launch {
-            hiddenApps.value =
-                getAppsList(appContext, prefs, includeRegularApps = false, includeHiddenApps = true)
-        }
+        if (hiddenApps.value != null) return
+        getAppList()
     }
 
     fun isOlauncherDefault() {
         isOlauncherDefault.value = isOlauncherDefault(appContext)
-    }
-
-    fun setWallpaperWorker() {
-        cancelWallpaperWorker()
-    }
-
-    fun cancelWallpaperWorker() {
-        prefs.dailyWallpaperUrl = ""
-        prefs.dailyWallpaper = false
     }
 
     fun updateHomeAlignment(gravity: Int) {
@@ -238,29 +243,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun getTodaysScreenTime() {
-        if (prefs.screenTimeLastUpdated.hasBeenMinutes(1).not()) return
-
-        val eventLogWrapper = EventLogWrapper(
-            appContext
+        if (screenTimeJob?.isActive == true) return
+        val now = System.currentTimeMillis()
+        val shouldRefresh = shouldRefreshScreenTime(
+            nowMillis = now,
+            lastUpdatedMillis = prefs.screenTimeLastUpdated,
+            hasCachedValue = screenTimeValue.value != null,
         )
-        // Start of today in millis
-        val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val startTime = calendar.timeInMillis
-        val endTime = System.currentTimeMillis()
+        if (!shouldRefresh) return
 
-        val timeSpent = eventLogWrapper.aggregateSimpleUsageStats(
-            eventLogWrapper.aggregateForegroundStats(
-                eventLogWrapper.getForegroundStatsByTimestamps(startTime, endTime)
+        screenTimeJob = viewModelScope.launch(Dispatchers.IO) {
+            val eventLogWrapper = EventLogWrapper(appContext)
+            // Start of today in millis
+            val calendar = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val startTime = calendar.timeInMillis
+            val endTime = System.currentTimeMillis()
+
+            val timeSpent = eventLogWrapper.aggregateSimpleUsageStats(
+                eventLogWrapper.aggregateForegroundStats(
+                    eventLogWrapper.getForegroundStatsByTimestamps(startTime, endTime)
+                )
             )
-        )
-        val viewTimeSpent = appContext.formattedTimeSpent(timeSpent)
-        screenTimeValue.postValue(viewTimeSpent)
-        prefs.screenTimeLastUpdated = endTime
+            val viewTimeSpent = appContext.formattedTimeSpent(timeSpent)
+            screenTimeValue.postValue(viewTimeSpent)
+            prefs.screenTimeLastUpdated = endTime
+        }
     }
 
     fun getPrivateSpaceAppList() {
@@ -278,6 +290,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openPrivateSpaceSettings() {
+        isLaunchingExternalSettings = true
         try {
             val intent = Intent("android.settings.PRIVATE_SPACE_SETTINGS")
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -288,6 +301,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 appContext.startActivity(intent)
             } catch (_: Exception) {
+                isLaunchingExternalSettings = false
                 appContext.showToast(appContext.getString(R.string.unable_to_open_app))
             }
         }
