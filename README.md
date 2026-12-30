@@ -1,90 +1,66 @@
 <div align="center">
 
-<img src="assets/logo.png" width="128" height="128" alt="Kuro Launcher Logo" />
+<img src="assets/logo.png" width="96" height="96" alt="Kuro Launcher logo" />
 
 # Kuro Launcher
 
-A pitch-black, distraction-free Android launcher built for focus and AMOLED displays.
+**A pitch-black, distraction-free Android launcher built for focus and AMOLED screens.**
 
-[![Download Latest](https://img.shields.io/badge/Download-v0.5.4-89b4fa?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/Praveensenpai/KuroLauncher/releases/latest)
-[![Platform](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/Praveensenpai/KuroLauncher)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.1-cba6f7?style=for-the-badge&logo=kotlin&logoColor=1e1e2e)](https://kotlinlang.org)
-[![License](https://img.shields.io/badge/License-GPLv3-a6e3a1?style=for-the-badge)](LICENSE)
-[![Support](https://img.shields.io/badge/Issues-Report_Bug-f38ba8?style=for-the-badge&logo=githubactions&logoColor=1e1e2e)](https://github.com/Praveensenpai/KuroLauncher/issues)
+[![Download Latest](https://img.shields.io/badge/Download-Latest_APK-3DDC84?style=for-the-badge&logo=android&logoColor=1e1e2e)](https://github.com/Praveensenpai/KuroLauncher/releases/latest)
+[![Quick Start](https://img.shields.io/badge/Quick_Start-Install-89b4fa?style=for-the-badge&logo=github&logoColor=1e1e2e)](#quick-start)
+[![Report Issue](https://img.shields.io/badge/Support-Issues-f38ba8?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/Praveensenpai/KuroLauncher/issues)
+
+![Release](https://img.shields.io/github/v/release/Praveensenpai/KuroLauncher?style=flat-square&color=cba6f7)
+![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=black)
+![License](https://img.shields.io/badge/License-GPL--3.0-89b4fa?style=flat-square)
 
 </div>
 
 ---
 
-## Showcase
-
-<div align="center">
+## <img src="https://api.iconify.design/lucide/smartphone.svg?color=%23cba6f7" width="18" height="18" align="absmiddle" /> Showcase
 
 | Home | App Drawer | Fuzzy Search |
 | :---: | :---: | :---: |
-| <img src="assets/screenshots/home.png" width="220" alt="Home screen" /> | <img src="assets/screenshots/drawer.png" width="220" alt="App drawer" /> | <img src="assets/screenshots/fuzzy_search.png" width="220" alt="Fuzzy search" /> |
-| Clock, date, and essential apps | Clean vertical alphabetical list | Instant acronym and character matching |
+| <img src="assets/screenshots/home.png" width="210" alt="Home screen" /> | <img src="assets/screenshots/drawer.png" width="210" alt="App drawer" /> | <img src="assets/screenshots/fuzzy_search.png" width="210" alt="Fuzzy search" /> |
 
 | Settings | Text Tones |
 | :---: | :---: |
-| <img src="assets/screenshots/settings.png" width="220" alt="Settings screen" /> | <img src="assets/screenshots/text_tone.png" width="220" alt="Text tone menu" /> |
-| Swipe actions, sizing, and wallpapers | Six neutral grayscale presets |
-
-</div>
+| <img src="assets/screenshots/settings.png" width="210" alt="Settings screen" /> | <img src="assets/screenshots/text_tone.png" width="210" alt="Text tones" /> |
 
 ---
 
-## Features
+## <img src="https://api.iconify.design/lucide/sparkles.svg?color=%23cba6f7" width="18" height="18" align="absmiddle" /> Features
 
 | | Feature | What it does |
 | :---: | :--- | :--- |
-| <img src="https://api.iconify.design/lucide/moon.svg?color=%23cba6f7" width="16" height="16" /> | **Pitch-Black AMOLED** | Permanently dark theme with a true black default wallpaper. |
-| <img src="https://api.iconify.design/lucide/contrast.svg?color=%2389b4fa" width="16" height="16" /> | **Monochrome Text Tones** | Six neutral grayscale presets from 100% white down to 50% grey. |
-| <img src="https://api.iconify.design/lucide/search.svg?color=%23a6e3a1" width="16" height="16" /> | **Instant Search** | Matches app names, acronyms, package names, and Japanese kana, romaji, and kanji readings. |
-| <img src="https://api.iconify.design/lucide/lock.svg?color=%23f38ba8" width="16" height="16" /> | **Private & Hidden Apps** | Biometric lock for hidden apps and Private Space support on Android 15+. |
-| <img src="https://api.iconify.design/lucide/type.svg?color=%23f9e2af" width="16" height="16" /> | **Minimal Styling** | Toggle bold text, font scale, alignment, and Default, lowercase, or UPPERCASE labels. |
-| <img src="https://api.iconify.design/lucide/image.svg?color=%2394e2d5" width="16" height="16" /> | **Gallery Wallpaper** | Pick any image from your device with automatic downsampling. |
-| <img src="https://api.iconify.design/lucide/shield-check.svg?color=%23a6e3a1" width="16" height="16" /> | **Zero Background Telemetry** | No analytics, ads, or background tracking. Network access runs only when you tap Check for updates, which queries the GitHub Releases API. |
+| <img src="https://api.iconify.design/lucide/moon.svg?color=%23cba6f7" width="16" height="16" /> | **Pitch-Black Theme** | True black AMOLED styling with six calm grayscale text tones. |
+| <img src="https://api.iconify.design/lucide/search.svg?color=%23a6e3a1" width="16" height="16" /> | **Fast Search** | Matches names, acronyms, and Japanese kana, romaji, or kanji. |
+| <img src="https://api.iconify.design/lucide/lock.svg?color=%23f38ba8" width="16" height="16" /> | **Hidden & Private Apps** | Biometric lock for hidden apps plus Android 15+ Private Space support. |
+| <img src="https://api.iconify.design/lucide/shield-check.svg?color=%2389b4fa" width="16" height="16" /> | **No Tracking** | Zero ads, analytics, or background network calls. |
 
 ---
 
-## Quick Start
+## <img src="https://api.iconify.design/lucide/download.svg?color=%2389b4fa" width="18" height="18" align="absmiddle" /> Quick Start
 
-[![Download APK](https://img.shields.io/badge/Android-Download_APK-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/Praveensenpai/KuroLauncher/releases/latest)
-[![All Releases](https://img.shields.io/badge/GitHub-All_Releases-cba6f7?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/Praveensenpai/KuroLauncher/releases)
-
-Download via GitHub CLI:
+Download the latest APK from [Releases](https://github.com/Praveensenpai/KuroLauncher/releases/latest) and tap to install, or use:
 
 ```bash
-gh release download --repo Praveensenpai/KuroLauncher --pattern "*.apk"
-```
-
-Install via ADB:
-
-```bash
-adb install -r kuro-launcher-v0.5.4.apk
+gh release download -R Praveensenpai/KuroLauncher --pattern "*.apk"
 ```
 
 <details>
-<summary>Build from source (developers)</summary>
-
-Requires JDK 17 (or 21) and Android SDK 36.
+<summary>Build from source</summary>
 
 ```bash
 git clone https://github.com/Praveensenpai/KuroLauncher.git
-cd KuroLauncher
-./gradlew testDebugUnitTest lintDebug assembleDebug
-./gradlew assembleRelease
+cd KuroLauncher && ./gradlew assembleDebug
 ```
-
-Release APK output: `app/build/outputs/apk/release/app-release.apk`
 
 </details>
 
 ---
 
-## Attribution & License
+## License
 
-Kuro Launcher is a fork of [Olauncher](https://github.com/tanujnotes/Olauncher) by [Tanuj (@tanujnotes)](https://github.com/tanujnotes). Original minimalist design and core concepts come from Olauncher.
-
-Licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE). Maintained by Praveen Senpai ([@Praveensenpai](https://github.com/Praveensenpai)).
+Fork of [Olauncher](https://github.com/tanujnotes/Olauncher) · [GPL-3.0](LICENSE) · [Praveensenpai](https://github.com/Praveensenpai)
