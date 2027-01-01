@@ -1,0 +1,77 @@
+name: Publish KuroLauncher v0.6.0
+
+on:
+  push:
+    branches:
+      - release/v0.6.0
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    name: Verify master artifact and publish v0.6.0
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_SHA: 9311443b075683876a2d51670fef316621066744
+      SOURCE_RUN_ID: '53178721639'
+      RELEASE_TAG: v0.6.0
+    steps:
+      - name: Verify successful master build
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 40); do
+            result="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${SOURCE_RUN_ID}")"
+            jq -e --arg sha "$TARGET_SHA" '.head_sha == $sha and .head_branch == "master" and .event == "push"' <<< "$result"
+            if jq -e '.status == "completed"' <<< "$result" >/dev/null; then break; fi
+            sleep 15
+          done
+          jq -e '.status == "completed" and .conclusion == "success"' <<< "$result"
+          gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/master" |
+            jq -e --arg sha "$TARGET_SHA" '.object.sha == $sha'
+          existing="$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${RELEASE_TAG}")"
+          test -z "$existing"
+      - name: Download and verify exact build APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name kuro-launcher-apk --dir dist
+          test -f dist/kuro-launcher-master.apk
+          mv dist/kuro-launcher-master.apk "dist/kuro-launcher-${RELEASE_TAG}.apk"
+          apk="dist/kuro-launcher-${RELEASE_TAG}.apk"
+          tools="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name aapt | sort -V | tail -1)"
+          test -x "$tools"
+          "$tools" dump badging "$apk" | grep -F "package: name='com.paisen.kurolauncher' versionCode='13' versionName='0.6.0'"
+          "$(dirname "$tools")/apksigner" verify "$apk"
+          sha256sum "$apk"
+      - name: Create tag and GitHub release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'NOTES'
+          ## App Lock
+          - Lock individual apps directly from the app drawer without hiding them.
+          - Long-press an app and choose Lock or Unlock, then authenticate using supported biometrics or your device screen lock.
+          - Applies to app launches through Kuro, including the home screen, drawer, search and shortcuts. It is not a system-wide app lock.
+          - Preserves the AMOLED design and stores locks locally, independently from Hidden Apps.
+
+          ## Verification
+          - Karakuri audit, unit tests, Android lint and signed APK build passed.
+          - **Live USB phone/emulator testing: NOT VERIFIED.** The owner approved publishing this release despite unavailable device testing.
+
+          See #1 and #2.
+          NOTES
+          gh release create "$RELEASE_TAG" "dist/kuro-launcher-${RELEASE_TAG}.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$TARGET_SHA" --title "v0.6.0" \
+            --notes-file release-notes.md --latest
+      - name: Verify released tag and APK asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" |
+            jq -e --arg sha "$TARGET_SHA" '.object.type == "commit" and .object.sha == $sha'
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url |
+            jq -e --arg tag "$RELEASE_TAG" '.tagName == $tag and .isDraft == false and .isPrerelease == false and any(.assets[]; .name == ("kuro-launcher-" + $tag + ".apk") and .size > 0)'
