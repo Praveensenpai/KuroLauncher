@@ -196,4 +196,13 @@
     <string name="cancel">Cancel</string>
     <string name="up_to_date">You are on the latest version (%1$s)</string>
     <string name="update_check_failed">Could not check for updates</string>
+    <string name="app_lock_enable">Lock</string>
+    <string name="app_lock_disable">Unlock</string>
+    <string name="app_lock_auth_title">Authenticate to access %1$s</string>
+    <string name="app_lock_auth_intent">Authenticate to open the app</string>
+    <string name="app_lock_requires_screen_lock">Set a device PIN, pattern or password first.</string>
+    <string name="app_lock_auth_unavailable">Authentication is unavailable. Try again after checking your device security.</string>
+    <string name="app_lock_enabled">App locked in Kuro</string>
+    <string name="app_lock_disabled">App unlocked in Kuro</string>
+    <string name="app_lock_save_failed">Could not save app lock. Check the lock before relying on it.</string>
 </resources>

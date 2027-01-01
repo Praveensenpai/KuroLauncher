@@ -242,6 +242,7 @@ class AppDrawerFragment : BaseFragment() {
             }
         )
 
+        adapter.appLockListener = viewModel::toggleAppLock
         linearLayoutManager = object : LinearLayoutManager(requireContext()) {
             override fun scrollVerticallyBy(
                 dx: Int,
@@ -268,6 +269,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun initObservers() {
+        viewModel.appLockChanges.observe(viewLifecycleOwner, adapter::refreshLock)
         viewModel.firstOpen.observe(viewLifecycleOwner) {
         }
         if (flag == Constants.FLAG_HIDDEN_APPS) {

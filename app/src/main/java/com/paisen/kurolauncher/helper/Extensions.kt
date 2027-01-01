@@ -104,7 +104,7 @@ fun Context.resetLauncherViaFakeActivity() {
 fun Context.openSearch(query: String? = null) {
     val intent = Intent(Intent.ACTION_WEB_SEARCH)
     intent.putExtra(SearchManager.QUERY, query ?: "")
-    startActivity(intent)
+    launchKuroAppIntent(intent)
 }
 
 private var isEinkDevice: Boolean? = null

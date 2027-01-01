@@ -15,9 +15,9 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 
 ## 3. Module & Interface Skeleton
 
-### `app/src/main/java/com/paisen/kurolauncher/MainActivity.kt` (Role: general, Lines: 302)
+### `app/src/main/java/com/paisen/kurolauncher/MainActivity.kt` (Role: general, Lines: 327)
 - **Responsibility**: Core general logic in app/src/main/java/com/paisen/kurolauncher/MainActivity.kt
-- **Imports**: import android.annotation.SuppressLint, import android.app.Activity, import android.content.BroadcastReceiver, import android.content.Context, import android.content.Intent, import android.content.IntentFilter, import android.content.pm.ActivityInfo, import android.content.pm.LauncherApps, import android.content.pm.ShortcutInfo, import android.content.res.Configuration, import android.os.Build, import android.os.Bundle, import android.provider.Settings, import android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, import androidx.activity.OnBackPressedCallback, import androidx.appcompat.app.AppCompatActivity, import androidx.appcompat.app.AppCompatDelegate, import androidx.lifecycle.ViewModelProvider, import androidx.navigation.NavController, import androidx.navigation.findNavController, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.data.Prefs, import com.paisen.kurolauncher.databinding.ActivityMainBinding, import com.paisen.kurolauncher.helper.OlDialog, import com.paisen.kurolauncher.helper.isDefaultLauncher, import com.paisen.kurolauncher.helper.isEinkDisplay, import com.paisen.kurolauncher.helper.isSystemAnimationsDisabled, import com.paisen.kurolauncher.helper.isTablet, import com.paisen.kurolauncher.helper.resetLauncherViaFakeActivity, import com.paisen.kurolauncher.helper.setDefaultPitchBlackWallpaper, import com.paisen.kurolauncher.helper.showLauncherSelector, import com.paisen.kurolauncher.helper.showMessageDialog
+- **Imports**: import android.annotation.SuppressLint, import android.app.Activity, import android.content.BroadcastReceiver, import android.content.Context, import android.content.Intent, import android.content.IntentFilter, import android.content.pm.ActivityInfo, import android.content.pm.LauncherApps, import android.content.pm.ShortcutInfo, import android.content.res.Configuration, import android.os.Build, import android.os.Bundle, import android.provider.Settings, import android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, import androidx.activity.OnBackPressedCallback, import androidx.appcompat.app.AppCompatActivity, import androidx.appcompat.app.AppCompatDelegate, import androidx.lifecycle.ViewModelProvider, import androidx.navigation.NavController, import androidx.navigation.findNavController, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.data.Prefs, import com.paisen.kurolauncher.databinding.ActivityMainBinding, import com.paisen.kurolauncher.helper.AppLockAuthenticator, import com.paisen.kurolauncher.helper.AppLockIntents, import com.paisen.kurolauncher.helper.showToast, import com.paisen.kurolauncher.helper.OlDialog, import com.paisen.kurolauncher.helper.isDefaultLauncher, import com.paisen.kurolauncher.helper.isEinkDisplay, import com.paisen.kurolauncher.helper.isSystemAnimationsDisabled, import com.paisen.kurolauncher.helper.isTablet, import com.paisen.kurolauncher.helper.resetLauncherViaFakeActivity, import com.paisen.kurolauncher.helper.setDefaultPitchBlackWallpaper, import com.paisen.kurolauncher.helper.showLauncherSelector, import com.paisen.kurolauncher.helper.showMessageDialog
 - **Types & Enums**:
   ```kotlin
   class MainActivity : AppCompatActivity()
@@ -39,13 +39,14 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   override fun onUserLeaveHint()
   override fun onNewIntent(intent: Intent?)
   override fun onConfigurationChanged(newConfig: Configuration)
+  internal fun launchAppIntent(intent: Intent)
   override fun onDestroy()
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?)
   ```
 
-### `app/src/main/java/com/paisen/kurolauncher/MainViewModel.kt` (Role: general, Lines: 339)
+### `app/src/main/java/com/paisen/kurolauncher/MainViewModel.kt` (Role: general, Lines: 371)
 - **Responsibility**: Core general logic in app/src/main/java/com/paisen/kurolauncher/MainViewModel.kt
-- **Imports**: import android.app.Application, import android.content.ComponentName, import android.content.Context, import android.content.Intent, import android.content.pm.LauncherApps, import android.os.Build, import android.os.UserHandle, import android.os.UserManager, import androidx.lifecycle.AndroidViewModel, import androidx.lifecycle.MutableLiveData, import androidx.lifecycle.viewModelScope, import com.paisen.kurolauncher.data.AppModel, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.data.Prefs, import com.paisen.kurolauncher.helper.SingleLiveEvent, import com.paisen.kurolauncher.helper.formattedTimeSpent, import com.paisen.kurolauncher.helper.getPrivateSpaceApps, import com.paisen.kurolauncher.helper.getPrivateSpaceUserHandle, import com.paisen.kurolauncher.helper.isOlauncherDefault, import com.paisen.kurolauncher.helper.isPackageInstalled, import com.paisen.kurolauncher.helper.isPrivateSpaceLocked, import com.paisen.kurolauncher.helper.loadAllApps, import com.paisen.kurolauncher.helper.mergeSortedApps, import com.paisen.kurolauncher.helper.showToast, import com.paisen.kurolauncher.helper.usageStats.EventLogWrapper, import kotlinx.coroutines.Dispatchers, import kotlinx.coroutines.Job, import kotlinx.coroutines.launch, import java.util.Calendar
+- **Imports**: import android.app.Application, import android.content.ComponentName, import android.content.Context, import android.content.Intent, import android.content.pm.LauncherApps, import android.os.Build, import android.os.UserHandle, import android.os.UserManager, import androidx.lifecycle.AndroidViewModel, import androidx.lifecycle.MutableLiveData, import androidx.lifecycle.viewModelScope, import com.paisen.kurolauncher.data.AppLockRequest, import com.paisen.kurolauncher.data.AppLockStore, import com.paisen.kurolauncher.data.AppModel, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.data.Prefs, import com.paisen.kurolauncher.helper.SingleLiveEvent, import com.paisen.kurolauncher.helper.formattedTimeSpent, import com.paisen.kurolauncher.helper.getPrivateSpaceApps, import com.paisen.kurolauncher.helper.getPrivateSpaceUserHandle, import com.paisen.kurolauncher.helper.isOlauncherDefault, import com.paisen.kurolauncher.helper.isPackageInstalled, import com.paisen.kurolauncher.helper.isPrivateSpaceLocked, import com.paisen.kurolauncher.helper.loadAllApps, import com.paisen.kurolauncher.helper.mergeSortedApps, import com.paisen.kurolauncher.helper.showToast, import com.paisen.kurolauncher.helper.usageStats.EventLogWrapper, import kotlinx.coroutines.Dispatchers, import kotlinx.coroutines.Job, import kotlinx.coroutines.launch, import java.util.Calendar
 - **Types & Enums**:
   ```kotlin
   class MainViewModel(application: Application) : AndroidViewModel(application)
@@ -54,6 +55,9 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   ```kotlin
   internal fun shouldRefreshScreenTime(
   fun selectedApp(appModel: AppModel, flag: Int)
+  internal fun isAppLocked(app: AppModel): Boolean = appLocks.isLocked(app)
+  internal fun toggleAppLock(app: AppModel)
+  internal fun finishAppLockRequest(request: AppLockRequest)
   fun firstOpen(value: Boolean)
   fun refreshHome(appCountUpdated: Boolean)
   fun toggleDateTime()
@@ -79,6 +83,56 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   ```kotlin
   internal fun Prefs.saveHomeSlot(appModel: AppModel, position: Int): Boolean
   internal fun Prefs.saveSwipeSlot(appModel: AppModel, isLeft: Boolean): Boolean
+  ```
+
+### `app/src/main/java/com/paisen/kurolauncher/data/AppLockPolicy.kt` (Role: general, Lines: 13)
+- **Responsibility**: Core general logic in app/src/main/java/com/paisen/kurolauncher/data/AppLockPolicy.kt
+- **Types & Enums**:
+  ```kotlin
+  internal object AppLockPolicy
+  ```
+- **Public Functions & Signatures**:
+  ```kotlin
+  fun identity(packageName: String, user: String): String = "$packageName|$user"
+  fun isLocked(lockedApps: Set<String>, packageName: String, user: String): Boolean
+  fun setLocked(lockedApps: Set<String>, packageName: String, user: String, locked: Boolean): Set<String>
+  ```
+
+### `app/src/main/java/com/paisen/kurolauncher/data/AppLockRequest.kt` (Role: general, Lines: 8)
+- **Responsibility**: Core general logic in app/src/main/java/com/paisen/kurolauncher/data/AppLockRequest.kt
+- **Types & Enums**:
+  ```kotlin
+  internal sealed interface AppLockRequest
+  data class Launch(override val app: AppModel) : AppLockRequest
+  data class Change(override val app: AppModel, val locked: Boolean) : AppLockRequest
+  ```
+
+### `app/src/main/java/com/paisen/kurolauncher/data/AppLockSession.kt` (Role: general, Lines: 32)
+- **Responsibility**: Core general logic in app/src/main/java/com/paisen/kurolauncher/data/AppLockSession.kt
+- **Types & Enums**:
+  ```kotlin
+  internal class AppLockSession
+  ```
+- **Public Functions & Signatures**:
+  ```kotlin
+  fun begin(onApproved: () -> Unit): Boolean
+  fun cancel()
+  fun finish(approved: Boolean)
+  ```
+
+### `app/src/main/java/com/paisen/kurolauncher/data/AppLockStore.kt` (Role: general, Lines: 23)
+- **Responsibility**: Core general logic in app/src/main/java/com/paisen/kurolauncher/data/AppLockStore.kt
+- **Imports**: import android.content.Context
+- **Types & Enums**:
+  ```kotlin
+  internal class AppLockStore(context: Context)
+  private companion object
+  ```
+- **Public Functions & Signatures**:
+  ```kotlin
+  fun isLocked(app: AppModel): Boolean = isLocked(app.appPackage, app.user.toString())
+  fun isLocked(packageName: String, user: String): Boolean
+  fun setLocked(app: AppModel, locked: Boolean): Boolean
   ```
 
 ### `app/src/main/java/com/paisen/kurolauncher/data/AppModel.kt` (Role: general, Lines: 52)
@@ -188,6 +242,35 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 - **Public Functions & Signatures**:
   ```kotlin
   fun onAppFiltered(items:List<AppModel>)
+  ```
+
+### `app/src/main/java/com/paisen/kurolauncher/helper/AppLockAuthenticator.kt` (Role: utils, Lines: 64)
+- **Responsibility**: Core utils logic in app/src/main/java/com/paisen/kurolauncher/helper/AppLockAuthenticator.kt
+- **Imports**: import android.app.KeyguardManager, import android.os.Build, import androidx.biometric.BiometricManager, import androidx.biometric.BiometricPrompt, import androidx.core.content.ContextCompat, import androidx.fragment.app.FragmentActivity, import com.paisen.kurolauncher.R, import com.paisen.kurolauncher.data.AppLockSession
+- **Types & Enums**:
+  ```kotlin
+  internal class AppLockAuthenticator(
+  object : BiometricPrompt.AuthenticationCallback()
+  ```
+- **Public Functions & Signatures**:
+  ```kotlin
+  override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult)
+  override fun onAuthenticationError(errorCode: Int, errString: CharSequence)
+  fun authenticate(title: String, action: () -> Unit)
+  fun cancel()
+  ```
+
+### `app/src/main/java/com/paisen/kurolauncher/helper/AppLockIntents.kt` (Role: utils, Lines: 27)
+- **Responsibility**: Core utils logic in app/src/main/java/com/paisen/kurolauncher/helper/AppLockIntents.kt
+- **Imports**: import android.content.Context, import android.content.Intent, import android.content.pm.PackageManager, import android.os.Process, import com.paisen.kurolauncher.MainActivity, import com.paisen.kurolauncher.data.AppLockStore
+- **Types & Enums**:
+  ```kotlin
+  internal object AppLockIntents
+  ```
+- **Public Functions & Signatures**:
+  ```kotlin
+  fun requiresAuthentication(context: Context, intent: Intent): Boolean
+  internal fun Context.launchKuroAppIntent(intent: Intent)
   ```
 
 ### `app/src/main/java/com/paisen/kurolauncher/helper/AppUsageStats.kt` (Role: utils, Lines: 21)
@@ -545,15 +628,14 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   open fun onClick(view: View)
   ```
 
-### `app/src/main/java/com/paisen/kurolauncher/ui/AppDrawerAdapter.kt` (Role: tui, Lines: 392)
+### `app/src/main/java/com/paisen/kurolauncher/ui/AppDrawerAdapter.kt` (Role: tui, Lines: 229)
 - **Responsibility**: Core tui logic in app/src/main/java/com/paisen/kurolauncher/ui/AppDrawerAdapter.kt
-- **Imports**: import android.os.UserHandle, import android.text.Editable, import android.text.TextWatcher, import android.view.LayoutInflater, import android.view.View, import android.view.ViewGroup, import android.view.inputmethod.EditorInfo, import android.widget.Filter, import android.widget.Filterable, import androidx.core.view.isVisible, import androidx.recyclerview.widget.DiffUtil, import androidx.recyclerview.widget.ListAdapter, import androidx.recyclerview.widget.RecyclerView, import com.paisen.kurolauncher.R, import com.paisen.kurolauncher.data.AppModel, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.databinding.AdapterAppDrawerBinding, import com.paisen.kurolauncher.databinding.AdapterAppHideActionsBinding, import com.paisen.kurolauncher.databinding.AdapterAppRenameBinding, import com.paisen.kurolauncher.databinding.AdapterPrivateSpaceHeaderBinding, import com.paisen.kurolauncher.helper.formatTextCase, import com.paisen.kurolauncher.helper.getTextToneColor, import com.paisen.kurolauncher.helper.hideKeyboard, import com.paisen.kurolauncher.helper.isSystemApp, import com.paisen.kurolauncher.helper.resolveAppLabel, import com.paisen.kurolauncher.helper.showKeyboard, import com.paisen.kurolauncher.helper.triggerHapticFeedback
+- **Imports**: import android.view.LayoutInflater, import android.view.ViewGroup, import android.widget.Filter, import android.widget.Filterable, import androidx.recyclerview.widget.DiffUtil, import androidx.recyclerview.widget.ListAdapter, import androidx.recyclerview.widget.RecyclerView, import com.paisen.kurolauncher.R, import com.paisen.kurolauncher.data.AppModel, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.databinding.AdapterAppDrawerBinding, import com.paisen.kurolauncher.databinding.AdapterPrivateSpaceHeaderBinding
 - **Types & Enums**:
   ```kotlin
   class AppDrawerAdapter(
   companion object
   class PrivateSpaceHeaderViewHolder(private val binding: AdapterPrivateSpaceHeaderBinding) :
-  class ViewHolder(private val binding: AdapterAppDrawerBinding) :
   ```
 - **Public Functions & Signatures**:
   ```kotlin
@@ -567,15 +649,12 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   override fun publishResults(constraint: CharSequence?, results: FilterResults?)
   fun setAppList(apps: List<AppModel>)
   fun removeAppItem(appModel: AppModel)
+  fun refreshLock(app: AppModel)
   fun launchFirstInList()
-  fun bind(
-  override fun afterTextChanged(s: Editable?)
-  override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-  override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int)
   fun bind(
   ```
 
-### `app/src/main/java/com/paisen/kurolauncher/ui/AppDrawerFragment.kt` (Role: tui, Lines: 392)
+### `app/src/main/java/com/paisen/kurolauncher/ui/AppDrawerFragment.kt` (Role: tui, Lines: 394)
 - **Responsibility**: Core tui logic in app/src/main/java/com/paisen/kurolauncher/ui/AppDrawerFragment.kt
 - **Imports**: import android.content.Context, import android.os.Build, import android.os.Bundle, import android.os.Process, import android.text.Spannable, import android.view.LayoutInflater, import android.view.View, import android.view.ViewGroup, import android.view.animation.AnimationUtils, import android.view.inputmethod.BaseInputConnection, import android.view.inputmethod.InputMethodManager, import android.widget.TextView, import androidx.activity.OnBackPressedCallback, import androidx.appcompat.widget.SearchView, import androidx.fragment.app.activityViewModels, import androidx.navigation.fragment.findNavController, import androidx.recyclerview.widget.LinearLayoutManager, import androidx.recyclerview.widget.RecyclerView, import androidx.recyclerview.widget.RecyclerView.Recycler, import com.paisen.kurolauncher.MainViewModel, import com.paisen.kurolauncher.R, import com.paisen.kurolauncher.data.AppModel, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.data.Prefs, import com.paisen.kurolauncher.databinding.FragmentAppDrawerBinding, import com.paisen.kurolauncher.helper.JapaneseSearchHelper, import com.paisen.kurolauncher.helper.deletePinnedShortcut, import com.paisen.kurolauncher.helper.hideKeyboard, import com.paisen.kurolauncher.helper.isEinkDisplay, import com.paisen.kurolauncher.helper.isSystemAnimationsDisabled, import com.paisen.kurolauncher.helper.isSystemApp, import com.paisen.kurolauncher.helper.openAppInfo, import com.paisen.kurolauncher.helper.openSearch, import com.paisen.kurolauncher.helper.openUrl, import com.paisen.kurolauncher.helper.showKeyboard, import com.paisen.kurolauncher.helper.showToast, import com.paisen.kurolauncher.helper.uninstall
 - **Types & Enums**:
@@ -594,6 +673,21 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   override fun onStart()
   override fun onStop()
   override fun onDestroyView()
+  ```
+
+### `app/src/main/java/com/paisen/kurolauncher/ui/AppDrawerItemViewHolder.kt` (Role: tui, Lines: 192)
+- **Responsibility**: Core tui logic in app/src/main/java/com/paisen/kurolauncher/ui/AppDrawerItemViewHolder.kt
+- **Imports**: import android.os.UserHandle, import android.text.Editable, import android.text.TextWatcher, import android.view.View, import android.view.inputmethod.EditorInfo, import androidx.core.view.isVisible, import androidx.recyclerview.widget.RecyclerView, import com.paisen.kurolauncher.R, import com.paisen.kurolauncher.data.AppLockStore, import com.paisen.kurolauncher.data.AppModel, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.databinding.AdapterAppDrawerBinding, import com.paisen.kurolauncher.databinding.AdapterAppHideActionsBinding, import com.paisen.kurolauncher.databinding.AdapterAppRenameBinding, import com.paisen.kurolauncher.helper.formatTextCase, import com.paisen.kurolauncher.helper.getTextToneColor, import com.paisen.kurolauncher.helper.hideKeyboard, import com.paisen.kurolauncher.helper.isSystemApp, import com.paisen.kurolauncher.helper.resolveAppLabel, import com.paisen.kurolauncher.helper.showKeyboard, import com.paisen.kurolauncher.helper.triggerHapticFeedback
+- **Types & Enums**:
+  ```kotlin
+  internal class AppDrawerItemViewHolder(private val binding: AdapterAppDrawerBinding) :
+  ```
+- **Public Functions & Signatures**:
+  ```kotlin
+  override fun afterTextChanged(s: Editable?)
+  override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+  override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int)
+  fun bind(
   ```
 
 ### `app/src/main/java/com/paisen/kurolauncher/ui/AppSearchMatcher.kt` (Role: tui, Lines: 99)
@@ -638,9 +732,9 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   override fun onDestroyView()
   ```
 
-### `app/src/main/java/com/paisen/kurolauncher/ui/HomeFragmentActions.kt` (Role: tui, Lines: 135)
+### `app/src/main/java/com/paisen/kurolauncher/ui/HomeFragmentActions.kt` (Role: tui, Lines: 136)
 - **Responsibility**: Core tui logic in app/src/main/java/com/paisen/kurolauncher/ui/HomeFragmentActions.kt
-- **Imports**: import android.app.admin.DevicePolicyManager, import android.content.Context, import android.content.Intent, import android.content.pm.LauncherApps, import android.content.res.Configuration, import android.os.Build, import android.view.Gravity, import android.view.View, import android.view.WindowInsets, import android.widget.FrameLayout, import android.widget.TextView, import android.widget.Toast, import androidx.annotation.RequiresApi, import androidx.core.view.setPadding, import androidx.fragment.app.Fragment, import androidx.navigation.fragment.findNavController, import com.paisen.kurolauncher.R, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.data.Prefs, import com.paisen.kurolauncher.helper.dpToPx, import com.paisen.kurolauncher.helper.formatTextCase, import com.paisen.kurolauncher.helper.getUserHandleFromString, import com.paisen.kurolauncher.helper.isPackageInstalled, import com.paisen.kurolauncher.helper.showToast
+- **Imports**: import android.app.admin.DevicePolicyManager, import android.content.Context, import android.content.Intent, import android.content.pm.LauncherApps, import android.content.res.Configuration, import android.os.Build, import android.view.Gravity, import android.view.View, import android.view.WindowInsets, import android.widget.FrameLayout, import android.widget.TextView, import android.widget.Toast, import androidx.annotation.RequiresApi, import androidx.core.view.setPadding, import androidx.fragment.app.Fragment, import androidx.navigation.fragment.findNavController, import com.paisen.kurolauncher.R, import com.paisen.kurolauncher.data.Constants, import com.paisen.kurolauncher.data.Prefs, import com.paisen.kurolauncher.helper.dpToPx, import com.paisen.kurolauncher.helper.formatTextCase, import com.paisen.kurolauncher.helper.getUserHandleFromString, import com.paisen.kurolauncher.helper.isPackageInstalled, import com.paisen.kurolauncher.helper.launchKuroAppIntent, import com.paisen.kurolauncher.helper.showToast
 - **Public Functions & Signatures**:
   ```kotlin
   internal fun Fragment.layoutScreenTimeBadge(view: TextView, prefs: Prefs)

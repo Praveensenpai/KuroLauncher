@@ -23,6 +23,9 @@ import androidx.navigation.findNavController
 import com.paisen.kurolauncher.data.Constants
 import com.paisen.kurolauncher.data.Prefs
 import com.paisen.kurolauncher.databinding.ActivityMainBinding
+import com.paisen.kurolauncher.helper.AppLockAuthenticator
+import com.paisen.kurolauncher.helper.AppLockIntents
+import com.paisen.kurolauncher.helper.showToast
 import com.paisen.kurolauncher.helper.OlDialog
 import com.paisen.kurolauncher.helper.isDefaultLauncher
 import com.paisen.kurolauncher.helper.isEinkDisplay
@@ -42,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private var isResumed = false
     private var profileReceiver: BroadcastReceiver? = null
     private var launcherAppsCallback: LauncherApps.Callback? = null
+    private lateinit var appLockAuthenticator: AppLockAuthenticator
     private var messageDialog: OlDialog? = null
 
 //    override fun onBackPressed() {
@@ -69,6 +73,7 @@ class MainActivity : AppCompatActivity() {
 
         navController = this.findNavController(R.id.nav_host_fragment)
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
+        appLockAuthenticator = AppLockAuthenticator(this)
 
         val onBackPressedCallback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -178,6 +183,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onNewIntent(intent: Intent?) {
+        appLockAuthenticator.cancel()
         // Home button for recents feature disabled
         // val alreadyHome = navController.currentDestination?.id == R.id.mainFragment
         viewModel.isLaunchingExternalSettings = false
@@ -193,6 +199,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initObservers(viewModel: MainViewModel) {
+        viewModel.appLockRequests.observe(this) { request ->
+            appLockAuthenticator.authenticate(getString(R.string.app_lock_auth_title, request.app.appLabel)) {
+                viewModel.finishAppLockRequest(request)
+            }
+        }
         viewModel.launcherResetFailed.observe(this) {
             openLauncherChooser(it)
         }
@@ -225,6 +236,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal fun launchAppIntent(intent: Intent) {
+        if (appLockAuthenticator.isAuthenticating) return
+        if (AppLockIntents.requiresAuthentication(this, intent)) {
+            appLockAuthenticator.authenticate(getString(R.string.app_lock_auth_intent)) {
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    showToast(R.string.unable_to_open_app)
+                }
+            }
+        } else startActivity(intent)
+    }
+
     private fun showMessage(title: Int, message: Int, action: Int, clickListener: () -> Unit) {
         messageDialog?.dismiss()
         messageDialog = showMessageDialog(title, message, action, clickListener)
@@ -243,7 +267,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun backToHomeScreen(force: Boolean = false) {
-        if (!force && (viewModel.isPrivateSpaceToggling || viewModel.isPickingFile || viewModel.isLaunchingExternalSettings)) return
+        if (!force && (appLockAuthenticator.isAuthenticating || viewModel.isPrivateSpaceToggling || viewModel.isPickingFile || viewModel.isLaunchingExternalSettings)) return
         messageDialog?.dismiss()
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)
@@ -258,6 +282,7 @@ class MainActivity : AppCompatActivity() {
 
 
     override fun onDestroy() {
+        appLockAuthenticator.cancel()
         messageDialog?.dismiss()
         messageDialog = null
         launcherAppsCallback?.let {
