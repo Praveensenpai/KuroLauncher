@@ -11,6 +11,8 @@ import android.os.UserManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import com.paisen.kurolauncher.data.AppLockRequest
+import com.paisen.kurolauncher.data.AppLockStore
 import com.paisen.kurolauncher.data.AppModel
 import com.paisen.kurolauncher.data.Constants
 import com.paisen.kurolauncher.data.Prefs
@@ -44,6 +46,9 @@ internal fun shouldRefreshScreenTime(
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext by lazy { application.applicationContext }
     private val prefs = Prefs(appContext)
+    private val appLocks = AppLockStore(appContext)
+    internal val appLockRequests = SingleLiveEvent<AppLockRequest>()
+    internal val appLockChanges = SingleLiveEvent<AppModel>()
 
     val firstOpen = MutableLiveData<Boolean>()
     val refreshHome = MutableLiveData<Boolean>()
@@ -76,21 +81,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun selectedApp(appModel: AppModel, flag: Int) {
         if (appModel is AppModel.PrivateSpaceHeader) return
         when (flag) {
-            Constants.FLAG_LAUNCH_APP -> {
-                when (appModel) {
-                    is AppModel.PinnedShortcut -> launchShortcut(appModel)
-                    is AppModel.App ->
-                        launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
-
-                    else -> {}
-                }
-            }
-
-            Constants.FLAG_HIDDEN_APPS -> {
-                if (appModel is AppModel.App) {
-                    launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
-                }
-            }
+            Constants.FLAG_LAUNCH_APP, Constants.FLAG_HIDDEN_APPS -> requestLaunch(appModel)
 
             Constants.FLAG_SET_HOME_APP_1 -> saveHomeApp(appModel, 1)
             Constants.FLAG_SET_HOME_APP_2 -> saveHomeApp(appModel, 2)
@@ -106,6 +97,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             Constants.FLAG_SET_CLOCK_APP -> saveClockApp(appModel)
             Constants.FLAG_SET_CALENDAR_APP -> saveCalendarApp(appModel)
             Constants.FLAG_SET_SCREEN_TIME_APP -> saveScreenTimeApp(appModel)
+        }
+    }
+
+    internal fun isAppLocked(app: AppModel): Boolean = appLocks.isLocked(app)
+
+    internal fun toggleAppLock(app: AppModel) {
+        if (app !is AppModel.App || app.appPackage.isBlank()) return
+        appLockRequests.value = AppLockRequest.Change(app, !isAppLocked(app))
+    }
+
+    private fun requestLaunch(app: AppModel) {
+        if (app.appPackage.isBlank()) return
+        if (isAppLocked(app)) appLockRequests.value = AppLockRequest.Launch(app)
+        else launchSelectedApp(app)
+    }
+
+    internal fun finishAppLockRequest(request: AppLockRequest) {
+        when (request) {
+            is AppLockRequest.Launch -> launchSelectedApp(request.app)
+            is AppLockRequest.Change -> {
+                val saved = appLocks.setLocked(request.app, request.locked)
+                appLockChanges.value = request.app
+                appContext.showToast(when {
+                    !saved -> R.string.app_lock_save_failed
+                    request.locked -> R.string.app_lock_enabled
+                    else -> R.string.app_lock_disabled
+                })
+            }
+        }
+    }
+
+    private fun launchSelectedApp(app: AppModel) {
+        when (app) {
+            is AppModel.PinnedShortcut -> launchShortcut(app)
+            is AppModel.App -> launchApp(app.appPackage, app.activityClassName, app.user)
+            is AppModel.PrivateSpaceHeader -> Unit
         }
     }
 
@@ -208,8 +235,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         try {
             launcher.startMainActivity(component, userHandle, null, null)
         } catch (e: SecurityException) {
+            val currentUser = android.os.Process.myUserHandle()
+            if (userHandle != currentUser && appLocks.isLocked(packageName, currentUser.toString())) {
+                appContext.showToast(appContext.getString(R.string.unable_to_open_app))
+                return
+            }
             try {
-                launcher.startMainActivity(component, android.os.Process.myUserHandle(), null, null)
+                launcher.startMainActivity(component, currentUser, null, null)
             } catch (e: Exception) {
                 appContext.showToast(appContext.getString(R.string.unable_to_open_app))
             }

@@ -46,7 +46,7 @@ fun expandNotificationDrawer(context: Context) {
 fun openDialerApp(context: Context) {
     try {
         val sendIntent = Intent(Intent.ACTION_DIAL)
-        context.startActivity(sendIntent)
+        context.launchKuroAppIntent(sendIntent)
     } catch (e: Exception) {
         e.printStackTrace()
     }
@@ -55,7 +55,7 @@ fun openDialerApp(context: Context) {
 fun openCameraApp(context: Context) {
     try {
         val sendIntent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
-        context.startActivity(sendIntent)
+        context.launchKuroAppIntent(sendIntent)
     } catch (e: Exception) {
         e.printStackTrace()
     }
@@ -64,7 +64,7 @@ fun openCameraApp(context: Context) {
 fun openAlarmApp(context: Context) {
     try {
         val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS)
-        context.startActivity(intent)
+        context.launchKuroAppIntent(intent)
     } catch (e: Exception) {
         Log.d("TAG", e.toString())
     }
@@ -76,11 +76,11 @@ fun openCalendar(context: Context) {
             .buildUpon()
             .appendPath("time")
             .build()
-        context.startActivity(Intent(Intent.ACTION_VIEW, calendarUri))
+        context.launchKuroAppIntent(Intent(Intent.ACTION_VIEW, calendarUri))
     } catch (e: Exception) {
         try {
             val intent = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
-            context.startActivity(intent)
+            context.launchKuroAppIntent(intent)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -116,7 +116,7 @@ fun Context.openUrl(url: String) {
     if (url.isEmpty()) return
     val intent = Intent(Intent.ACTION_VIEW)
     intent.data = Uri.parse(url)
-    startActivity(intent)
+    launchKuroAppIntent(intent)
 }
 
 fun Context.isSystemApp(packageName: String, user: UserHandle? = null): Boolean {

@@ -23,6 +23,7 @@ import com.paisen.kurolauncher.helper.dpToPx
 import com.paisen.kurolauncher.helper.formatTextCase
 import com.paisen.kurolauncher.helper.getUserHandleFromString
 import com.paisen.kurolauncher.helper.isPackageInstalled
+import com.paisen.kurolauncher.helper.launchKuroAppIntent
 import com.paisen.kurolauncher.helper.showToast
 
 @RequiresApi(Build.VERSION_CODES.Q)
@@ -119,7 +120,7 @@ internal fun Fragment.openDigitalWellbeingFallback() {
     val intent = Intent()
     try {
         intent.setClassName(Constants.DIGITAL_WELLBEING_PACKAGE_NAME, Constants.DIGITAL_WELLBEING_ACTIVITY)
-        startActivity(intent)
+        requireContext().launchKuroAppIntent(intent)
     } catch (e: Exception) {
         e.printStackTrace()
         try {
@@ -127,7 +128,7 @@ internal fun Fragment.openDigitalWellbeingFallback() {
                 Constants.DIGITAL_WELLBEING_SAMSUNG_PACKAGE_NAME,
                 Constants.DIGITAL_WELLBEING_SAMSUNG_ACTIVITY
             )
-            startActivity(intent)
+            requireContext().launchKuroAppIntent(intent)
         } catch (e: Exception) {
             e.printStackTrace()
         }

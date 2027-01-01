@@ -37,11 +37,14 @@
 | <img src="https://api.iconify.design/lucide/moon.svg?color=%23cba6f7" width="16" height="16" /> | **Pitch-Black Theme** | True black AMOLED styling with six calm grayscale text tones. |
 | <img src="https://api.iconify.design/lucide/search.svg?color=%23a6e3a1" width="16" height="16" /> | **Fast Search** | Matches names, acronyms, and Japanese kana, romaji, or kanji. |
 | <img src="https://api.iconify.design/lucide/lock.svg?color=%23f38ba8" width="16" height="16" /> | **Hidden & Private Apps** | Biometric lock for hidden apps plus Android 15+ Private Space support. |
+| <img src="https://api.iconify.design/lucide/lock-keyhole.svg?color=%23f38ba8" width="16" height="16" /> | **App Lock** | Lock individual apps without hiding them. Authenticate when opening them from Kuro. |
 | <img src="https://api.iconify.design/lucide/shield-check.svg?color=%2389b4fa" width="16" height="16" /> | **No Tracking** | Zero ads, analytics, or background network calls. |
 
 ---
 
 ## <img src="https://api.iconify.design/lucide/download.svg?color=%2389b4fa" width="18" height="18" align="absmiddle" /> Quick Start
+
+**App lock:** Long-press an app in the drawer or Hidden Apps and tap Lock; authenticate with the device screen lock or biometrics. Tap Unlock and authenticate to remove it. Locks are stored on this device, separately from hidden apps and backups. Kuro cannot prevent access from Recents, notifications, Settings, or other apps; this is not a system-wide lock.
 
 Download the latest APK from [Releases](https://github.com/Praveensenpai/KuroLauncher/releases/latest) and tap to install, or use:
 
